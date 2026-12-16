@@ -1,31 +1,22 @@
-# Claude Code — Geniffy Shared Memory Setup
+# Claude Code — Memora MCP Setup (Phase 1)
 
-Claude Code connects to Geniffy's official MCP server (`https://api.geniffy.com/mcp`) using project-scoped configuration without committing credentials.
+Memora runs as a local **stdio MCP server** (`memora_mcp`) wrapping Geniffy (`memora_studio1`) and exposing the five workflow tools (`memora_start_session`, `memora_search_history`, `memora_record_finding`, `memora_correct_memory`, `memora_finish_session`).
 
-## Option A: Bare Geniffy MCP Server (Project `.mcp.json`)
+## Setup (Project-Scoped)
 
-1. Ensure `GENIFFY_API_KEY` is exported in your shell environment using a **space-scoped key** for `memora_studio1`:
+1. Ensure the Python 3.12 virtual environment is installed (`pip install -e ".[dev]"`).
+2. Export a **space-scoped** `GENIFFY_API_KEY` for `memora_studio1`:
    ```bash
    export GENIFFY_API_KEY="gnf_live_..."
+   export GENIFFY_PROJECT_SPACE="memora_studio1"
+   export MEMORA_PROJECT_ID="memora_studio1"
    ```
-2. Copy the example MCP config to the project root (`.mcp.json` is gitignored):
+3. Copy `.mcp.json.example` to `.mcp.json` (gitignored) and replace `${PWD}` if your client does not expand it (or use `claude mcp add` below):
    ```bash
-   cp .mcp.json.example .mcp.json
+   claude mcp add --scope project memora -- "$PWD/.venv/bin/python" -m memora.mcp.server
    ```
-3. Or register via the Claude Code CLI at project scope:
-   ```bash
-   claude mcp add --scope project --transport http geniffy https://api.geniffy.com/mcp \
-     --header 'Authorization: Bearer ${GENIFFY_API_KEY}'
-   ```
-4. Start `claude` inside the project root, approve the `.mcp.json` server when prompted, and verify with `/mcp`.
+4. Start `claude` in the project root, approve the `memora` server, and verify with `/mcp`.
 
-> **Important:** With browser OAuth (`/mcp` -> Authenticate without `GENIFFY_API_KEY`), Geniffy connects to your personal memory rather than the shared `memora_studio1` project space. For cross-agent team sharing, use a space-scoped `GENIFFY_API_KEY`.
+## Optional Direct Geniffy MCP Fallback
 
-## Option B: Official Geniffy Claude Code Plugin
-
-Per `https://docs.geniffy.com/mcp/claude-code`:
-```text
-/plugin marketplace add Geniffy/geniffy-claude-code
-/plugin install geniffy@geniffy
-```
-When `GENIFFY_API_KEY` is set in the environment, the plugin uses it for both its hooks and MCP tools in the scoped space.
+If you also want Geniffy's raw MCP tools (`briefing`, `search`, `remember`, `correct`) as an optional fallback, add `geniffy` pointing to `https://api.geniffy.com/mcp` with `Authorization: Bearer ${GENIFFY_API_KEY}`. Memora's tools are all prefixed `memora_*`, so there are no tool-name collisions; prefer `memora_*` during normal development so sessions, categories, and `DONE/NEXT/BROKEN` handoffs remain structured.

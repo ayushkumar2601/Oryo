@@ -1,28 +1,18 @@
-# Codex — Geniffy Shared Memory Setup
+# Codex — Memora MCP Setup (Phase 1)
 
-Codex uses TOML configuration (`~/.codex/config.toml` or project-local `.codex/config.toml` in trusted repositories) and reads the bearer token from `GENIFFY_API_KEY` via `bearer_token_env_var`.
+Codex connects to the local **Memora stdio MCP server** (`memora_mcp`) using TOML configuration and reads `GENIFFY_API_KEY` from the environment.
 
-## Option A: Bare Geniffy MCP Server (TOML)
+## Setup
 
-1. Export a **space-scoped** `GENIFFY_API_KEY` for `memora_studio1` in your shell before starting Codex:
+1. Ensure the Python 3.12 virtual environment is installed (`pip install -e ".[dev]"`).
+2. Export your **space-scoped** `GENIFFY_API_KEY` for `memora_studio1`:
    ```bash
    export GENIFFY_API_KEY="gnf_live_..."
+   export GENIFFY_PROJECT_SPACE="memora_studio1"
+   export MEMORA_PROJECT_ID="memora_studio1"
    ```
-2. Add the following block to your Codex configuration (`~/.codex/config.toml` or `.codex/config.toml`):
-   ```toml
-   [mcp_servers.geniffy]
-   url = "https://api.geniffy.com/mcp"
-   bearer_token_env_var = "GENIFFY_API_KEY"
-   ```
-   (A copyable template is provided in `.codex/config.toml.example`.)
+3. Add `[mcp_servers.memora]` from `.codex/config.toml.example` into your Codex configuration (`~/.codex/config.toml` or `.codex/config.toml` in a trusted repo), using the absolute path to `.venv/bin/python` if launching outside the repo root.
 
-> **Important:** `codex mcp login geniffy` uses OAuth, which reaches your personal Geniffy memory rather than a team/project space (`https://docs.geniffy.com/mcp/sign-in`). Use `bearer_token_env_var = "GENIFFY_API_KEY"` with a space-scoped key so Codex and Claude Code share `memora_studio1`.
+## Optional Direct Geniffy MCP Fallback
 
-## Option B: Official Geniffy Codex Plugin
-
-Per `https://docs.geniffy.com/mcp/codex`:
-```bash
-codex plugin marketplace add Geniffy/geniffy-codex
-codex plugin add geniffy@geniffy
-```
-When `GENIFFY_API_KEY` is set in the environment, the Codex plugin uses it instead of interactive browser sign-in.
+Direct Geniffy MCP (`https://api.geniffy.com/mcp` with `bearer_token_env_var = "GENIFFY_API_KEY"`) is included commented out in `.codex/config.toml.example`. Prefer Memora's `memora_*` tools for structured findings and `DONE/NEXT/BROKEN` handoffs; there is no tool-name overlap with Geniffy's raw tools.

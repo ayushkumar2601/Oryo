@@ -1,10 +1,13 @@
 {
   "mcpServers": {
-    "geniffy": {
-      "type": "http",
-      "url": "https://api.geniffy.com/mcp",
-      "headers": {
-        "Authorization": "Bearer ${GENIFFY_API_KEY}"
+    "memora": {
+      "type": "stdio",
+      "command": "${PWD}/.venv/bin/python",
+      "args": ["-m", "memora.mcp.server"],
+      "env": {
+        "GENIFFY_API_KEY": "${GENIFFY_API_KEY}",
+        "GENIFFY_PROJECT_SPACE": "memora_studio1",
+        "MEMORA_PROJECT_ID": "memora_studio1"
       }
     }
   }

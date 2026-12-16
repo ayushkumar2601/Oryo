@@ -1,13 +1,26 @@
 {
   "shared_space": "memora_studio1",
-  "mcp_server": {
+  "project_id": "memora_studio1",
+  "primary_mcp_server": {
+    "name": "memora",
+    "transport": "stdio",
+    "command": ".venv/bin/python",
+    "args": ["-m", "memora.mcp.server"],
+    "tools": [
+      "memora_start_session",
+      "memora_search_history",
+      "memora_record_finding",
+      "memora_correct_memory",
+      "memora_finish_session"
+    ]
+  },
+  "optional_direct_fallback": {
     "name": "geniffy",
     "transport": "streamable-http",
     "url": "https://api.geniffy.com/mcp",
     "auth": {
       "type": "bearer_env",
-      "env_var": "GENIFFY_API_KEY",
-      "note": "Use a space-scoped key created via POST /v1/keys for memora_studio1 so teammates stay isolated to this project space."
+      "env_var": "GENIFFY_API_KEY"
     }
   },
   "agents": [
@@ -16,16 +29,16 @@
       "tool": "codex",
       "config_format": "toml",
       "config_file_hint": "~/.codex/config.toml or .codex/config.toml",
-      "env_var": "GENIFFY_API_KEY",
-      "plugin": "geniffy@geniffy (Geniffy/geniffy-codex)"
+      "instructions_file": "AGENTS.md",
+      "env_var": "GENIFFY_API_KEY"
     },
     {
       "id": "claude-code",
       "tool": "claude-code",
       "config_format": "json",
       "config_file_hint": ".mcp.json",
-      "env_var": "GENIFFY_API_KEY",
-      "plugin": "geniffy@geniffy (Geniffy/geniffy-claude-code)"
+      "instructions_file": "CLAUDE.md",
+      "env_var": "GENIFFY_API_KEY"
     }
   ]
 }
