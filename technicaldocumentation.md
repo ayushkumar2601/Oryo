@@ -214,22 +214,40 @@ Verified directly against `https://docs.geniffy.com` and installed `geniffy==0.8
 
 | Check | Command | Result | Scope / Notes |
 |---|---|---|---|
-| Python bytecode compile | `.venv/bin/python -m compileall -q src tests scripts demo alembic` | **PASS** (exit 0) | All Phase 0 + Phase 1 + Phase 2 Python modules |
-| Lint | `.venv/bin/ruff check src tests scripts demo alembic` | **PASS** (`All checks passed!`) | Zero lint issues |
-| Unit + API + DB suite | `.venv/bin/pytest -v` | **63 passed, 1 skipped** (0 warnings) | Phase 0 (36), Phase 1 + remediation (14), Phase 2 DB/Alembic (2), memory service (4), FastAPI/auth/isolation (7); `test_geniffy_integration.py` skipped (`GENIFFY_API_KEY` unset) |
+| Python bytecode compile | `.venv/bin/python -m compileall -q src tests scripts demo alembic` | **PASS** (exit 0) | All Phase 0 + Phase 1 + Phase 2 + Phase 3 Python modules |
+| Ruff lint | `.venv/bin/ruff check src tests scripts demo alembic` | **PASS** (`All checks passed!`) | Zero lint issues |
+| Python unit + API + DB suite | `.venv/bin/pytest -v` | **64 passed, 1 skipped** (0 warnings) | Includes Phase 3 additions (`test_phase3_backend_additions_audit_member_patch_and_session_handoff`); `test_geniffy_integration.py` skipped (`GENIFFY_API_KEY` unset) |
 | Synthetic demo fixture | `.venv/bin/pytest demo/synthetic_pool_app/test_pool_lifecycle.py -v` | **3 passed** | Local synthetic pool leak & fix tests |
-| ASGI app import | `.venv/bin/python -c "from memora.api.main import app"` | **PASS** | `Memora API` initialized cleanly |
+| Frontend typecheck & lint | `cd frontend && npm run typecheck && npm run lint` | **PASS** (0 errors, 0 warnings) | Next.js 16.5.2, React 19, TypeScript strict, ESLint 9 |
+| Frontend Vitest + RTL | `cd frontend && npm run test` | **4 files, 11 passed** | Auth form, API client/401, BFF HttpOnly cookie & CSRF, Memory Explorer safety/search/correction, AppShell, Sessions, Handoffs, Agents, Evaluations, Team, Settings |
+| Next.js production build | `cd frontend && npm run build` | **PASS** | 20 App Router pages + BFF API route handlers built (`Turbopack`) |
+| Live HTTP BFF <-> FastAPI smoke | `next start :13000` <-> `uvicorn :18000` | **PASS** (`E2E_HTTP_BFF_PROXY_PASS`) | Tested SSR redirect, HttpOnly register/login, RBAC `403`, project/agent/session/attempt/handoff/audit CRUD, fail-closed `503` without `GENIFFY_API_KEY` (SQLite backend DB) |
 | MCP fail-closed startup | `.venv/bin/memora-mcp` (no key) | **Exit 2** | Fails closed on missing `GENIFFY_API_KEY` |
-| Live PostgreSQL & Geniffy | `docker compose up -d postgres && alembic upgrade head`, `verify_geniffy.py` | **Pending / Blocked** | Docker daemon unavailable locally; `GENIFFY_API_KEY` unset |
+| Live PostgreSQL & Geniffy | `docker compose up -d postgres && alembic upgrade head`, `verify_geniffy.py` | **Pending / Blocked** | Docker daemon stopped/unavailable locally (`psql` absent); `GENIFFY_API_KEY` unset |
+
+---
+
+## 10.5 Phase 3 — Web Dashboard & Backend Additions (`frontend/`)
+
+- **Frontend Stack:** Next.js 16.5.2 (App Router, Turbopack), React 19, TypeScript `strict: true`, Tailwind CSS 4, TanStack Query v5, React Hook Form + Zod, `next-themes`, Lucide icons, and accessible Radix/shadcn-style primitives in `frontend/components/ui/`.
+- **Auth & Security Architecture:**
+  - `frontend/app/api/auth/{login,register,logout,me}/route.ts` store the FastAPI Bearer JWT inside an `HttpOnly`, `SameSite=Lax` cookie (`memora_session`, `Secure` over HTTPS or `MEMORA_COOKIE_SECURE=true`) so browser JavaScript never handles raw tokens in `localStorage`.
+  - `frontend/app/api/memora/[...path]/route.ts` verifies `X-Memora-CSRF: 1` and same-host `Origin` on mutating requests, allowlists only `/health*` and `/api/*` (excluding `/api/auth/*`), attaches `Authorization: Bearer <cookie>`, and propagates `X-Request-ID`.
+- **Dashboard Views (`frontend/app/(app)/` & `frontend/features/`):**
+  - `/login`, `/register`, `/dashboard` (overview + audit events), `/projects`, `/projects/new`, `/projects/[projectId]`, `/projects/[projectId]/memory` (briefing, search/context explorer, untrusted memory notice, plain-text rendering, correction modal), `/projects/[projectId]/sessions`, `/projects/[projectId]/sessions/[sessionId]` (attempts + canonical handoff), `/projects/[projectId]/handoffs`, `/projects/[projectId]/agents`, `/projects/[projectId]/evaluations` (paired observed `on` vs `off` comparison), `/projects/[projectId]/team` (member status + Geniffy scoped-key instructions), `/projects/[projectId]/settings`.
+- **Minimal Phase 3 Backend Additions:**
+  - `GET /api/projects/{project_id}/audit-events` (`list_project_audit_events`, `AuditEventResponse`).
+  - `PATCH /api/projects/{project_id}/members/{member_id}` (`update_project_member`, `ProjectMemberUpdateRequest`, owner-only).
+  - `GET /api/sessions/{session_id}/handoff` (`get_session_handoff`).
+  - `BackendSettings.memora_cors_origins` & `.env.example` expanded for `http://127.0.0.1:3000`, `MEMORA_API_BASE_URL`, `NEXT_PUBLIC_API_BASE_URL`.
 
 ---
 
 ## 11. Known Limitations & Next Steps
 
-1. **Live credentials required:** Phase 0 and Phase 1 live Geniffy verification (`verify_geniffy.py`, `test_geniffy_integration.py`, `run_demo_workflow.py`, and interactive Codex/Claude Code sessions) are blocked until `GENIFFY_API_KEY` is configured.
-2. **Codex CLI on PATH:** `codex` binary is not on `PATH` in the current shell environment (`claude` `2.1.181` is installed).
-3. **Ephemeral session registry:** Active `SessionState` lives in memory per `memora-mcp` process until Phase 2 adds PostgreSQL session/handoff metadata persistence.
-4. **Next phase (Phase 2):** FastAPI backend + PostgreSQL metadata schema (`projects`, `members`, `agents`, `sessions`, `attempts`, `handoffs`, `evaluations`) + centralized `memory.py` + baseline vs. memory-on metrics capture.
+1. **Live credentials required:** Phase 0/1/2/3 live Geniffy verification (`verify_geniffy.py`, `test_geniffy_integration.py`, `run_demo_workflow.py`, Memory Explorer UI against real Geniffy, and interactive Codex/Claude Code sessions) remain blocked until `GENIFFY_API_KEY` is configured.
+2. **PostgreSQL live verification pending:** Local Docker daemon is stopped/unavailable and `psql` is absent, so automated DB/API/HTTP tests verified SQLite and wait for `docker compose up -d postgres && .venv/bin/alembic upgrade head`.
+3. **Codex CLI & Playwright absent locally:** `codex` binary is not on `PATH` (`claude` `2.1.181` is installed) and `playwright` is not installed for headless browser E2E automation.
 
 ---
 
@@ -240,3 +258,4 @@ Verified directly against `https://docs.geniffy.com` and installed `geniffy==0.8
 | 2026-12-16 | Phase 0 | Scaffolded repo, installed coding-agent skills, implemented `settings.py`, `exceptions.py`, `logging.py`, `integrations/geniffy/*`, `scripts/check_environment.py`, `scripts/verify_geniffy.py`, 36 unit tests, and Phase 0 audit docs (`docs/PHASE_0_VERIFICATION.md`). |
 | 2026-12-17 | Phase 1 | Implemented `core/models.py`, `workflows/*`, `mcp/*` (`memora_mcp` stdio server with 5 tools on `mcp==2.3.0`), `AGENTS.md`/`CLAUDE.md`, synthetic pool bug fixture (`demo/synthetic_pool_app/`), `scripts/run_demo_workflow.py`, Phase 1 unit & gated integration tests, `phase0.md`, `phase1.md`, and initialized this living `technicaldocumentation.md`. |
 | 2026-12-17 | Phase 1 Audit + Phase 2 | Audited Phase 1 (`docs/PHASE_1_STATUS.md`) and remediated `P1-AUD-01`..`P1-AUD-04` (removed search `labels=` filter suppressing Geniffy `saved`/`lessons`, unified classifier in `context.py`, preserved bounded correction reasons, added `GeniffyClientWrapper.for_space()`). Implemented Phase 2 FastAPI backend, SQLAlchemy 2.x PostgreSQL models, Alembic migration `0001_initial_schema`, Argon2 + JWT auth & project RBAC, centralized `ApplicationMemoryService`, `docker-compose.yml`, `docs/PHASE_2_STATUS.md`, `phase2.md`, root `PHASE_1_STATUS.md` & `PHASE_2_STATUS.md`, and 13 new Phase 2 tests (`63 passed, 1 skipped`). |
+| 2026-12-17 | Phase 3 | Audited Phase 2 REST contracts (`docs/PHASE_3_API_CONTRACT.md`); added 3 minimal FastAPI endpoints (`GET /audit-events`, `PATCH /members/{member_id}`, `GET /sessions/{id}/handoff`); built `frontend/` (Next.js 16.5.2, React 19, TypeScript strict, Tailwind CSS 4, TanStack Query, HttpOnly cookie BFF + CSRF proxy, all 20 routes); verified frontend (`11` Vitest tests, `tsc`, `eslint`, `next build`), backend (`64 passed, 1 skipped` + `3` demo tests), and live HTTP BFF <-> FastAPI E2E smoke test; documented `docs/PHASE_3_STATUS.md`, `PHASE_3_STATUS.md`, and `phase3.md`. |
