@@ -1,83 +1,92 @@
-# Memora — Shared Memory Infrastructure for Coding Agents (Phase 0)
+# Memora — Shared Memory Infrastructure for Coding Agents
 
-**Memora** is shared memory infrastructure for multi-agent engineering workflows (Studio1 Buildathon 2026 — PS-05). It gives coding agents (such as Codex and Claude Code) a single shared project memory backed by **Geniffy** so that verified fixes, failed approaches, architectural decisions, and constraints persist across tools and fresh sessions.
-
-> **Scope notice:** This repository currently contains **Phase 0** only — the Geniffy integration foundation, MCP/agent setup, verification scripts, unit tests, and audit documentation. No Phase 1 dashboard, database schema, or session UI has been implemented yet.
+**Memora** is shared memory infrastructure for multi-agent engineering workflows (Studio1 Buildathon 2026 — PS-05). Coding agents (Codex, Claude Code) share one **Geniffy** project space (`memora_studio1`) through Memora's workflow layer and local stdio MCP server (`memora_mcp`) so verified fixes, failed attempts, architectural decisions, and `DONE / NEXT / BROKEN` handoffs persist across fresh sessions and tools.
 
 ---
 
-## Architecture (Phase 0)
+## Architecture (Phase 0 + Phase 1)
 
 ```text
-Memora Project (space: memora_studio1)
-    │
-    ├── Official Geniffy MCP Server (https://api.geniffy.com/mcp, Streamable HTTP)
-    │     ├── Codex Agent      (TOML config + GENIFFY_API_KEY env var)
-    │     └── Claude Code Agent (.mcp.json + ${GENIFFY_API_KEY})
-    │
-    └── Python 3.12 Integration Layer (src/memora/)
-          ├── config/settings.py               # Pydantic settings + validation
-          ├── integrations/geniffy/client.py   # Space-scoped Geniffy SDK + review check
-          ├── integrations/geniffy/briefing.py # Task-specific briefing retrieval
-          ├── integrations/geniffy/operations.py # remember / search / correct + secret guard
-          ├── integrations/geniffy/mcp_client.py # Streamable HTTP MCP probe
-          ├── core/exceptions.py               # Secret-safe error hierarchy
-          └── utils/logging.py                 # Structured JSON logs + redaction
+Codex / Claude Code
+  ├── Primary: Memora stdio MCP (src/memora/mcp/server.py)
+  │     ├── memora_start_session
+  │     ├── memora_search_history
+  │     ├── memora_record_finding
+  │     ├── memora_correct_memory
+  │     └── memora_finish_session
+  └── Optional fallback: Official Geniffy MCP (https://api.geniffy.com/mcp)
+        │
+        ▼
+Workflow Layer (src/memora/workflows/)
+  ├── session.py    # Session lifecycle + active session checks
+  ├── context.py    # Categorizes Geniffy briefings & searches
+  ├── findings.py   # Formats & saves verified findings
+  ├── handoff.py    # Formats & saves DONE/NEXT/BROKEN handoffs
+  └── validators.py # Evidence, project-isolation, and secret checks
+        │
+        ▼
+Geniffy Integration Layer (src/memora/integrations/geniffy/)
+  ├── client.py     # GeniffyClientWrapper (space-scoped SDK + review check)
+  ├── briefing.py   # retrieve_briefing() + untrusted context notice
+  ├── operations.py # GeniffyMemory (remember, search, correct, wait)
+  └── mcp_client.py # Streamable HTTP JSON-RPC probe
 ```
 
-**Geniffy is the sole persistent shared-memory provider.** No competing vector store or memory server is used.
+**Geniffy is the sole persistent shared-memory provider.** No Phase 2 UI, PostgreSQL schema, or alternative memory engine is included yet.
 
 ---
 
-## Prerequisites
-
-- **Python 3.12+** (tested on Python 3.12.16)
-- **Geniffy account**: [https://geniffy.com/app?signup=1](https://geniffy.com/app?signup=1)
-- **Space-scoped Geniffy API key(s)** for `memora_studio1` (created from an account key via `POST /v1/keys` or the Geniffy dashboard)
-- **Node.js 18+** (required by Geniffy coding-agent plugins / MCP Inspector)
-- **Coding agents**: Claude Code CLI and/or Codex CLI / IDE extension
-
----
-
-## Installation
+## Installation & Setup
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+cp .env.example .env
 ```
 
-## Environment Setup
-
-1. Copy `.env.example` to `.env` (`.env` is ignored by Git):
-   ```bash
-   cp .env.example .env
-   ```
-2. Set `GENIFFY_API_KEY` (prefer a **space-scoped teammate key** restricted to `memora_studio1`) and verify `GENIFFY_PROJECT_SPACE=memora_studio1`.
-3. Validate local configuration without exposing secrets:
-   ```bash
-   python scripts/check_environment.py
-   ```
-
-## Connecting Codex & Claude Code
-
-- **Codex**: See [`.codex/README.md`](.codex/README.md) and [`.codex/config.toml.example`](.codex/config.toml.example).
-- **Claude Code**: See [`.claude/README.md`](.claude/README.md) and [`.mcp.json.example`](.mcp.json.example).
-- **Full MCP guide**: See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md).
-
-## Running Tests & Live Verification
+Set a space-scoped `GENIFFY_API_KEY` for `memora_studio1` in `.env` or your shell (see [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md)), then check your environment:
 
 ```bash
-# Static checks & unit tests (mocked Geniffy)
-ruff check src tests scripts
-pytest
-
-# Live Geniffy integration verification (requires valid GENIFFY_API_KEY)
-python scripts/verify_geniffy.py
+python scripts/check_environment.py
 ```
 
-## Current Limitations (Phase 0)
+## Starting & Connecting the Memora MCP Server
 
-- Live Geniffy integration and cross-agent (Codex -> Claude Code) retrieval require a valid `GENIFFY_API_KEY` and manual execution in Codex and Claude Code sessions (see [`docs/PHASE_0_VERIFICATION.md`](docs/PHASE_0_VERIFICATION.md)).
-- `codex` CLI binary is not currently on `PATH` in this environment (`claude` CLI `2.1.181` is installed).
-- Skills Review (`Approve everything first`) must be toggled manually in the Geniffy web app if not already enabled (`https://geniffy.com/app/skills/review`).
+Run manually over stdio:
+```bash
+.venv/bin/python -m memora.mcp.server
+# or via installed console script:
+.venv/bin/memora-mcp
+```
+
+Configure coding agents:
+- **Shared agent protocol**: [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md)
+- **Claude Code**: [`.claude/README.md`](.claude/README.md) and [`.mcp.json.example`](.mcp.json.example)
+- **Codex**: [`.codex/README.md`](.codex/README.md) and [`.codex/config.toml.example`](.codex/config.toml.example)
+- **Full Phase 1 guide**: [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md)
+
+## Testing & Synthetic Demo
+
+```bash
+# Lint & unit tests (mocked Geniffy)
+ruff check src tests scripts demo
+pytest
+
+# Live Geniffy SDK + MCP verification (requires GENIFFY_API_KEY)
+python scripts/verify_geniffy.py
+
+# Synthetic connection-pool demo fixture tests
+pytest demo/synthetic_pool_app/test_pool_lifecycle.py -v
+
+# Live cross-agent demo runner (requires GENIFFY_API_KEY; prints [BLOCKED] if unset)
+python scripts/run_demo_workflow.py
+```
+
+## Documentation Index
+
+- [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md) — Space-scoped keys & Skills Review setup
+- [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) — Direct Geniffy MCP details
+- [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md) — Phase 1 tools, workflow, and demo guide
+- [`docs/AGENT_ONBOARDING.md`](docs/AGENT_ONBOARDING.md) — Coding agent protocol
+- [`docs/PHASE_0_VERIFICATION.md`](docs/PHASE_0_VERIFICATION.md) — Phase 0 audit & verification status

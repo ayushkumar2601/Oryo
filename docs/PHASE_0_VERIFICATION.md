@@ -148,3 +148,11 @@
 ## 10. Final Verdict
 
 **FAIL** *(Blocked on missing live Geniffy credentials and unexecuted cross-agent verification — all local code, static checks, and 36 mocked unit tests pass).*
+
+---
+
+## Addendum: Phase 1 Status Note (2026-12-17)
+
+- **Historical Phase 0 result above remains unchanged (`FAIL` — blocked on live Geniffy credentials & cross-agent execution).**
+- Phase 1 added the workflow layer (`src/memora/workflows/`), local stdio MCP server (`src/memora/mcp/`), agent operating protocol (`AGENTS.md`, `CLAUDE.md`), synthetic connection-pool demo fixture (`demo/synthetic_pool_app/`, `scripts/run_demo_workflow.py`), unit tests, and credential-gated live integration tests (`tests/test_geniffy_integration.py`).
+- Live Geniffy integration tests and the live cross-agent demo remain **BLOCKED / SKIPPED** until a valid `GENIFFY_API_KEY` is supplied.
