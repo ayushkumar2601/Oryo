@@ -42,22 +42,33 @@ Per [prd.md](prd.md#L775-L842), Memora has **5 core MVP phases (Phase 0–4)** p
 
 ---
 
-## 3. Current System Architecture (Phase 0 + Phase 1)
+## 3. Current System Architecture (Phase 0 – Phase 3)
 
 ```text
-Coding Agents (Codex, Claude Code, Cursor, Antigravity)
-  │
-  ├── Primary Workflow Interface: Memora Local Stdio MCP Server
-  │     src/memora/mcp/server.py ("memora_mcp", mcp>=2.0.0)
-  │       ├── memora_start_session
-  │       ├── memora_search_history
-  │       ├── memora_record_finding
-  │       ├── memora_correct_memory
-  │       └── memora_finish_session
-  │
-  └── Optional Direct Fallback: Geniffy Remote MCP (https://api.geniffy.com/mcp)
-        (unprefixed Geniffy tools: briefing, search, fetch, ask, remember, correct, ...)
-        │
+Web Browser (Next.js 16 Dashboard — frontend/)
+  │  same-origin fetch + X-Memora-CSRF: 1
+  ▼
+Next.js BFF (/api/auth/*, /api/memora/[...path])
+  │  HttpOnly SameSite=Lax cookie (`memora_session`) -> Authorization: Bearer
+  ▼
+FastAPI Backend (src/memora/api/main.py — 10 routers, 31 endpoints)
+  ├── SQLAlchemy 2.x + PostgreSQL / Alembic Metadata (9 tables)
+  └── ApplicationMemoryService (src/memora/services/memory.py) ──┐
+                                                                 │
+Coding Agents (Codex, Claude Code, Cursor, Antigravity)          │
+  │                                                              │
+  ├── Primary Workflow Interface: Memora Local Stdio MCP Server  │
+  │     src/memora/mcp/server.py ("memora_mcp", mcp==2.3.0)    │
+  │       ├── memora_start_session                               │
+  │       ├── memora_search_history                              │
+  │       ├── memora_record_finding                              │
+  │       ├── memora_correct_memory                              │
+  │       └── memora_finish_session                              │
+  │                                                              │
+  └── Optional Direct Fallback: Geniffy Remote MCP               │
+        (https://api.geniffy.com/mcp)                            ▼
+        │                                             Geniffy Shared Memory
+        ▼                                               (`memora_studio1`)
         ▼
 Workflow Orchestration Layer (src/memora/workflows/ — transport-independent)
   ├── validators.py   Task, session_id, project isolation, evidence, handoff, secret checks
@@ -82,10 +93,12 @@ Cross-Cutting Core, Config & Utilities
 ```
 
 ### Layering & Dependency Rules
-- `core/` and `utils/` have zero dependencies on `config/`, `integrations/`, `workflows/`, or `mcp/`.
+- `core/` and `utils/` have zero dependencies on `config/`, `integrations/`, `workflows/`, `mcp/`, or `api/`.
 - `integrations/geniffy/` depends only on `config/`, `core/`, `utils/`, `geniffy`, `httpx`, and `pydantic`.
 - `workflows/` depends on `integrations/geniffy/`, `core/`, and `utils/` — never on `mcp/`.
 - `mcp/` is a thin transport adapter bridging `MCPServer` tool calls to `MemoraWorkflow` via `anyio.to_thread.run_sync(...)`.
+- `api/routers/` stay thin and delegate business/persistence logic to `services/*`, isolating Geniffy access inside `ApplicationMemoryService`.
+- `frontend/` communicates solely with Next.js BFF routes (`HttpOnly` session cookies); `GENIFFY_API_KEY` never leaves Python.
 
 ---
 
@@ -93,13 +106,13 @@ Cross-Cutting Core, Config & Utilities
 
 ### 4.1 Package & Environment Configuration
 
-| Path | Lines | Purpose |
-|---|---:|---|
-| [pyproject.toml](pyproject.toml) | 44 | Python `>=3.12` manifest (`memora` v0.1.0), runtime deps (`geniffy>=0.8.0`, `httpx>=0.27.0`, `mcp>=2.0.0`, `pydantic>=2.0.0`, `pydantic-settings>=2.0.0`), dev deps (`pytest`, `pytest-asyncio`, `ruff`), `memora-mcp` script entrypoint, pytest (`pythonpath=["src"]`, `asyncio_default_fixture_loop_scope="function"`), ruff (`py312`, line length 100). |
-| [.gitignore](.gitignore) | 84 | Excludes `.env`, `.env.*` (keeping `!.env.example`, `!.env.*.example`), `.venv/`, local agent overrides (`.mcp.json`, `.codex/config.toml`, `.codex/auth.json`, `.claude/settings.local.json`), Python/Node artifacts, SQLite/DB files, logs, and OS/IDE files. |
-| [.env.example](.env.example) | 25 | Template for `GENIFFY_API_KEY`, `GENIFFY_PROJECT_SPACE`, `GENIFFY_REGION`, `GENIFFY_BASE_URL`, `GENIFFY_MCP_URL`, `GENIFFY_TIMEOUT_SECONDS`, `GENIFFY_MAX_RETRIES`, `MEMORA_PROJECT_ID`, `MEMORA_ENV`, `MEMORA_LOG_LEVEL`. |
-| [config/project.example.json](config/project.example.json) | — | Sample Memora project config (`memora_studio1`, Geniffy region `"in"`, `skills_review_required: true`). |
-| [config/agents.example.json](config/agents.example.json) | — | Sample agent registry defining primary `memora` stdio MCP server, optional `geniffy` fallback, and Codex/Claude Code instruction pointers. |
+| Path | Purpose |
+|---|---|
+| [pyproject.toml](pyproject.toml) | Python `>=3.12` manifest (`memora` v0.1.0), runtime deps (`alembic`, `email-validator`, `fastapi`, `geniffy>=0.8.0`, `httpx>=0.27.0`, `mcp>=2.0.0`, `psycopg[binary]`, `pwdlib[argon2]`, `pydantic>=2.0.0`, `pydantic-settings>=2.0.0`, `pyjwt`, `sqlalchemy>=2.0.35`, `uvicorn[standard]`), dev deps (`pytest`, `pytest-asyncio`, `ruff`), `memora-mcp` script entrypoint. |
+| [.gitignore](.gitignore) | Excludes `.env`, `.env.*` (keeping `!.env.example`, `!.env.*.example`), `.venv/`, local agent overrides, Python/Node (`node_modules/`, `.next/`), SQLite/DB files, logs, and OS/IDE files. |
+| [.env.example](.env.example) | Template for Geniffy (`GENIFFY_API_KEY`, `GENIFFY_PROJECT_SPACE`, region/URLs/timeouts), Memora backend (`DATABASE_URL`, `MEMORA_AUTH_SECRET`, `MEMORA_CORS_ORIGINS`), and Phase 3 BFF/public URLs (`MEMORA_API_BASE_URL`, `NEXT_PUBLIC_API_BASE_URL`). |
+| [config/project.example.json](config/project.example.json) | Sample Memora project config (`memora_studio1`, Geniffy region `"in"`, `skills_review_required: true`). |
+| [config/agents.example.json](config/agents.example.json) | Sample agent registry defining primary `memora` stdio MCP server, optional `geniffy` fallback, and Codex/Claude Code instruction pointers. |
 
 ### 4.2 Core, Config & Utilities (`src/memora/`)
 
@@ -164,7 +177,7 @@ Built on official Python MCP SDK **`mcp==2.3.0`** (`mcp.server.mcpserver.MCPServ
 | Tool Name | Annotations | Required Inputs | Optional Inputs | Behaviour |
 |---|---|---|---|---|
 | `memora_start_session` | `readOnlyHint=True` | `task`, `agent_name`, `project_id` | `developer_id` | Validates task & trusted `project_id`, mints `sess-<agent>-<hex>`, fetches Geniffy briefing + prior attempts + handoffs, returns `StartSessionResult`. |
-| `memora_search_history` | `readOnlyHint=True`, `idempotentHint=True` | `query`, `session_id` | `category`, `limit` (`1..50`, default `10`) | Validates active session, searches Geniffy with project/category labels, highlights `failed_attempts` & `successful_fixes`. |
+| `memora_search_history` | `readOnlyHint=True`, `idempotentHint=True` | `query`, `session_id` | `category`, `limit` (`1..50`, default `10`) | Validates active session, searches Geniffy without `labels=` suppression (`P1-AUD-01`) so `memories`, `saved`, `lessons`, `episodes`, and `intentions` all return, and highlights `failed_attempts` & `successful_fixes`. |
 | `memora_record_finding` | `readOnlyHint=False` | `session_id`, `category`, `title`, `content` | `evidence`, `files_affected`, `confidence` | Enforces evidence for `failed_attempt` & `successful_fix`, runs `assert_no_secrets()`, persists Markdown note + flat labels to Geniffy. |
 | `memora_correct_memory` | `readOnlyHint=False`, `destructiveHint=True` | `memory_id`, `corrected_content`, `reason` | — | Calls Geniffy `PATCH /v1/memories/{id}` with correction reason (`<= 2000` chars), preserving history. |
 | `memora_finish_session` | `readOnlyHint=False` | `session_id`, `done`, `next`, `broken` | `summary`, `files_changed`, `tests_run` | Validates non-blank handoff, writes deterministic `## DONE` / `## NEXT` / `## BROKEN` Markdown (`- (empty)` if empty) with `external_id=handoff-<session_id>`, closes session. |
@@ -259,3 +272,4 @@ Verified directly against `https://docs.geniffy.com` and installed `geniffy==0.8
 | 2026-12-17 | Phase 1 | Implemented `core/models.py`, `workflows/*`, `mcp/*` (`memora_mcp` stdio server with 5 tools on `mcp==2.3.0`), `AGENTS.md`/`CLAUDE.md`, synthetic pool bug fixture (`demo/synthetic_pool_app/`), `scripts/run_demo_workflow.py`, Phase 1 unit & gated integration tests, `phase0.md`, `phase1.md`, and initialized this living `technicaldocumentation.md`. |
 | 2026-12-17 | Phase 1 Audit + Phase 2 | Audited Phase 1 (`docs/PHASE_1_STATUS.md`) and remediated `P1-AUD-01`..`P1-AUD-04` (removed search `labels=` filter suppressing Geniffy `saved`/`lessons`, unified classifier in `context.py`, preserved bounded correction reasons, added `GeniffyClientWrapper.for_space()`). Implemented Phase 2 FastAPI backend, SQLAlchemy 2.x PostgreSQL models, Alembic migration `0001_initial_schema`, Argon2 + JWT auth & project RBAC, centralized `ApplicationMemoryService`, `docker-compose.yml`, `docs/PHASE_2_STATUS.md`, `phase2.md`, root `PHASE_1_STATUS.md` & `PHASE_2_STATUS.md`, and 13 new Phase 2 tests (`63 passed, 1 skipped`). |
 | 2026-12-17 | Phase 3 | Audited Phase 2 REST contracts (`docs/PHASE_3_API_CONTRACT.md`); added 3 minimal FastAPI endpoints (`GET /audit-events`, `PATCH /members/{member_id}`, `GET /sessions/{id}/handoff`); built `frontend/` (Next.js 16.5.2, React 19, TypeScript strict, Tailwind CSS 4, TanStack Query, HttpOnly cookie BFF + CSRF proxy, all 20 routes); verified frontend (`11` Vitest tests, `tsc`, `eslint`, `next build`), backend (`64 passed, 1 skipped` + `3` demo tests), and live HTTP BFF <-> FastAPI E2E smoke test; documented `docs/PHASE_3_STATUS.md`, `PHASE_3_STATUS.md`, and `phase3.md`. |
+| 2026-12-17 | Docs Sync | Synced Section 2 Implementation Tracker, Section 3 Phase 0–3 architecture diagram, Section 4 package/env summary, and Section 5 `P1-AUD-01` search contract note in `technicaldocumentation.md`. |
