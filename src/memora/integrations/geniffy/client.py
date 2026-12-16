@@ -154,7 +154,11 @@ class GeniffyClientWrapper:
             mapped = map_geniffy_error(exc)
             logger.warning(
                 "Geniffy authentication verification failed",
-                extra={"status_code": mapped.status_code, "code": mapped.code},
+                extra={
+                    "status_code": mapped.status_code,
+                    "code": mapped.code,
+                    "request_id": mapped.request_id,
+                },
             )
             raise mapped from exc
 

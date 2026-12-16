@@ -260,7 +260,7 @@ class GeniffyMemory:
             title=source.title,
             facts_count=source.facts,
             external_id=source.external_id,
-            labels=source.labels or labels,
+            labels={**labels, **(source.labels or {})},
         )
 
     def wait_for_source(self, source_id: str, *, timeout: float = 60.0) -> SourceStatusResult:
