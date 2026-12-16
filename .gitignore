@@ -1,0 +1,84 @@
+# ==============================================================================
+# Memora .gitignore
+# Covers Phase 0 (Python / Geniffy / MCP / Agent configs) and Phase 1+ (FastAPI / Next.js)
+# ==============================================================================
+
+# --- Environment & Secrets ---
+.env
+.env.*
+!.env.example
+!.env.*.example
+.secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# --- Local Coding Agent & MCP Configs (keep *.example and README.md tracked) ---
+.mcp.json
+.codex/config.toml
+.codex/auth.json
+.codex/sessions/
+.codex/*.sqlite*
+.claude/settings.local.json
+.claude/*.local.*
+.cursor/mcp.json
+
+# --- Python / FastAPI / Testing ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+.Python
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Node.js / Next.js / TypeScript ---
+node_modules/
+.next/
+out/
+.vercel/
+.turbo/
+.pnpm-store/
+tsconfig.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Local Databases, Caches & Logs ---
+*.db
+*.sqlite
+*.sqlite3
+logs/
+*.log
+tmp/
+temp/
+.cache/
+
+# --- OS & Editors ---
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.iml
