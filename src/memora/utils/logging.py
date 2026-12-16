@@ -92,9 +92,11 @@ class StructuredFormatter(logging.Formatter):
 
 
 def configure_logging(level: str = "INFO") -> None:
-    """Configure root logging with structured JSON formatting and secret redaction."""
+    """Configure root logging to stderr with structured JSON formatting and secret redaction."""
+    import sys
+
     numeric_level = getattr(logging, level.upper(), logging.INFO)
-    handler = logging.StreamHandler()
+    handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(StructuredFormatter())
     handler.addFilter(SecretRedactingFilter())
 
