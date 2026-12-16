@@ -392,3 +392,81 @@ def test_memory_endpoints_fail_closed_without_geniffy_key() -> None:
         # Non-existent project returns 404
         missing_id = uuid.uuid4()
         assert client.get(f"/api/projects/{missing_id}", headers=hdr).status_code == 404
+
+
+def test_phase3_backend_additions_audit_member_patch_and_session_handoff() -> None:
+    client, _, _ = _build_test_client(with_geniffy_key=False)
+    with client:
+        owner = _register_and_auth(client, "owner3@example.com", "Owner Three")
+        teammate = _register_and_auth(client, "dev3@example.com", "Dev Three")
+        outsider = _register_and_auth(client, "out3@example.com", "Outsider Three")
+
+        owner_hdr = {"Authorization": f"Bearer {owner['access_token']}"}
+        dev_hdr = {"Authorization": f"Bearer {teammate['access_token']}"}
+        out_hdr = {"Authorization": f"Bearer {outsider['access_token']}"}
+
+        pid = client.post(
+            "/api/projects",
+            headers=owner_hdr,
+            json={"name": "Phase3Audit", "slug": "phase3-audit"},
+        ).json()["id"]
+
+        member = client.post(
+            f"/api/projects/{pid}/members",
+            headers=owner_hdr,
+            json={"teammate_identity": "dev3@example.com", "role": "member"},
+        ).json()
+
+        # Non-owner member cannot patch member status; outsider gets 403
+        assert (
+            client.patch(
+                f"/api/projects/{pid}/members/{member['id']}",
+                headers=dev_hdr,
+                json={"key_setup_status": "configured"},
+            ).status_code
+            == 403
+        )
+        assert (
+            client.patch(
+                f"/api/projects/{pid}/members/{member['id']}",
+                headers=out_hdr,
+                json={"key_setup_status": "configured"},
+            ).status_code
+            == 403
+        )
+
+        # Owner updates key setup status
+        patched = client.patch(
+            f"/api/projects/{pid}/members/{member['id']}",
+            headers=owner_hdr,
+            json={"key_setup_status": "configured"},
+        )
+        assert patched.status_code == 200
+        assert patched.json()["key_setup_status"] == "configured"
+
+        # Session handoff lookup returns 404 before handoff and 200 after handoff
+        sid = client.post(
+            f"/api/projects/{pid}/sessions",
+            headers=dev_hdr,
+            json={"task_title": "Verify session handoff endpoint"},
+        ).json()["id"]
+        assert client.get(f"/api/sessions/{sid}/handoff", headers=dev_hdr).status_code == 404
+
+        client.post(
+            f"/api/sessions/{sid}/handoff",
+            headers=dev_hdr,
+            json={"done": ["Implemented"], "next": ["Review"], "broken": []},
+        )
+        single = client.get(f"/api/sessions/{sid}/handoff", headers=owner_hdr)
+        assert single.status_code == 200
+        assert single.json()["done"] == ["Implemented"]
+        assert client.get(f"/api/sessions/{sid}/handoff", headers=out_hdr).status_code == 403
+
+        # Project audit events reflect project creation, member updates, session, handoff
+        events = client.get(f"/api/projects/{pid}/audit-events", headers=dev_hdr)
+        assert events.status_code == 200
+        event_types = {item["event_type"] for item in events.json()["items"]}
+        assert "project.created" in event_types
+        assert "project.member_updated" in event_types
+        assert "handoff.created" in event_types
+        assert client.get(f"/api/projects/{pid}/audit-events", headers=out_hdr).status_code == 403
