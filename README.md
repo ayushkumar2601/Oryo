@@ -1,45 +1,199 @@
 # Memora — Shared Memory Infrastructure for Coding Agents
 
-**Memora** is shared memory infrastructure for multi-agent engineering workflows (Studio1 Buildathon 2026 — PS-05). Coding agents (Codex, Claude Code) share one **Geniffy** project space (`memora_studio1`) through Memora's workflow layer, local stdio MCP server (`memora_mcp`), and FastAPI + PostgreSQL backend API.
+**Studio1 Buildathon 2026 · Problem Statement PS-05 (Developer Tools)**  
+**Primary Memory Provider:** [Geniffy](https://docs.geniffy.com) (`geniffy>=0.8.0` Python SDK & Streamable HTTP MCP) · **Shared Project Space:** `memora_studio1`
+
+**Memora** eliminates cross-session and cross-tool amnesia for AI coding agents. When Agent A (e.g., Codex) investigates a bug, hits dead ends, or discovers a verified fix, those findings and canonical `DONE / NEXT / BROKEN` handoffs are stored in a shared **Geniffy** project space (`memora_studio1`). When Agent B (e.g., Claude Code, Cursor, or OpenCode) starts a fresh session on the same repository, Memora retrieves the task briefing and prior failed attempts before coding starts—so teams never pay twice in wasted time, repeated bugs, or redundant tokens.
 
 ---
 
-## Architecture (Phase 0 + Phase 1 + Phase 2 + Phase 3)
+## Table of Contents
+
+1. [The Problem & Memora Workflow](#the-problem--memora-workflow)
+2. [Where & How Geniffy Is Used](#where--how-geniffy-is-used)
+3. [System Architecture (Phase 0 – Phase 3)](#system-architecture-phase-0--phase-3)
+4. [Repository Structure](#repository-structure)
+5. [Memora MCP Server & Agent Protocol](#memora-mcp-server--agent-protocol)
+6. [Backend REST API (FastAPI + PostgreSQL)](#backend-rest-api-fastapi--postgresql)
+7. [Web Dashboard (`frontend/`)](#web-dashboard-frontend)
+8. [Prerequisites & Local Setup](#prerequisites--local-setup)
+9. [Running the Application](#running-the-application)
+10. [Cross-Agent Bug Demo (`demo/synthetic_pool_app/`)](#cross-agent-bug-demo-demosynthetic_pool_app)
+11. [Security & Trust Boundaries](#security--trust-boundaries)
+12. [Verification & Test Commands](#verification--test-commands)
+13. [Documentation Index](#documentation-index)
+
+---
+
+## The Problem & Memora Workflow
+
+- **What breaks today:** Coding tools (`Claude Code`, `Codex`, `Cursor`, `OpenCode`) start every new session blank. Switching developers or switching tools forces the next agent to re-read files, repeat failed debugging approaches, and re-ask resolved questions.
+- **Who it helps:** Small engineering teams, open-source maintainers, and solo builders switching between multiple coding agents across a repository.
+- **How Memora solves it (Save -> Return -> Retrieve -> Continue):**
+  1. **Start & Retrieve (`memora_start_session`):** Before touching files, an agent requests a task-specific Geniffy briefing alongside prior failed attempts and outstanding handoffs.
+  2. **Search Before Fixing (`memora_search_history`):** The agent checks known dead ends and past successful fixes in the shared space (`memora_studio1`).
+  3. **Save Verified Knowledge (`memora_record_finding` / `memora_correct_memory`):** Verified fixes (with test evidence), confirmed dead ends (with failure reasons), and architectural decisions are saved after passing secret detection. Outdated facts are corrected with auditability.
+  4. **Finish & Hand Off (`memora_finish_session`):** The session closes with a deterministic `DONE`, `NEXT`, and `BROKEN` handoff so a fresh agent in a different tool continues immediately without repeating work.
+
+---
+
+## Where & How Geniffy Is Used
+
+**Geniffy is Memora's sole persistent shared-memory provider.** Memora does not build a competing vector database, embedding store, or secondary memory server. Every shared memory read, briefing, search, write, and correction passes through the centralized integration layer:
+
+| Component | File | Geniffy Responsibility |
+|---|---|---|
+| **Client & Space Isolation** | [`src/memora/integrations/geniffy/client.py`](src/memora/integrations/geniffy/client.py) | `GeniffyClientWrapper` binds `geniffy.Geniffy(..., space=...)` (`X-Geniffy-Space`), inspects `/v1/me` & `/v1/review` + `/v1/findings` (Skills Review), provides non-mutating `.for_space()` clones, and maps HTTP/SDK errors safely. |
+| **Task Briefings** | [`src/memora/integrations/geniffy/briefing.py`](src/memora/integrations/geniffy/briefing.py) | `build_task_cue()` and `retrieve_briefing()` call Geniffy `briefing()` with bounded character budgets and attach `UNTRUSTED_MEMORY_NOTICE`. |
+| **Memory Operations & Secret Guard** | [`src/memora/integrations/geniffy/operations.py`](src/memora/integrations/geniffy/operations.py) | `GeniffyMemory` exposes `remember()` (`memories.add`), `wait_for_source()` (`sources.wait`), `search()` (`search_full`), `list_memories()`, and `correct()` (`memories.correct`), guarded pre-write by `assert_no_secrets()`. |
+| **Remote MCP Probe** | [`src/memora/integrations/geniffy/mcp_client.py`](src/memora/integrations/geniffy/mcp_client.py) | `GeniffyMCPClient` implements Streamable HTTP JSON-RPC 2.0 (`MCP-Protocol-Version: 2025-11-25`) against `https://api.geniffy.com/mcp`. |
+| **Workflow Layer** | [`src/memora/workflows/session.py`](src/memora/workflows/session.py) | `MemoraWorkflow` coordinates briefing retrieval, history search, finding formatting, memory correction, and `DONE`/`NEXT`/`BROKEN` persistence. |
+| **Local MCP Server** | [`src/memora/mcp/tools.py`](src/memora/mcp/tools.py), [`src/memora/mcp/server.py`](src/memora/mcp/server.py) | Exposes `memora_start_session`, `memora_search_history`, `memora_record_finding`, `memora_correct_memory`, and `memora_finish_session` over stdio (`memora-mcp`). |
+| **FastAPI Memory Facade** | [`src/memora/services/memory.py`](src/memora/services/memory.py) | `ApplicationMemoryService` resolves the trusted Geniffy space strictly from PostgreSQL `Project` rows and serves the dashboard `/memory/*` APIs. |
+
+---
+
+## System Architecture (Phase 0 – Phase 3)
 
 ```text
-          Next.js 16 Dashboard (frontend/)
-      [HttpOnly Cookie BFF + App Router UI]
-                        │
-                        ▼
-                  Memora
-                    │
-          ┌─────────┴─────────┐
-          ▼                   ▼
-     FastAPI API          Local MCP
-   (memora.api.main)     (memora-mcp)
-          │                   │
-          ▼                   ▼
-   Domain Services      MemoraWorkflow
-  (services/*.py)        (workflows/*.py)
-          │                   │
-          └─────────┬─────────┘
-                    │
-          ┌─────────┴─────────┐
-          ▼                   ▼
-      PostgreSQL            Geniffy
-   (SQLAlchemy 2.x)   (Shared Memory Store)
+          Web Browser (Developer Dashboard — frontend/)
+              │  same-origin fetch + X-Memora-CSRF: 1
+              ▼
+    Next.js 16 BFF (/api/auth/*, /api/memora/[...path])
+     [HttpOnly SameSite=Lax Cookie `memora_session` -> Bearer JWT]
+              │
+              ▼
+┌───────────────────────────────┐        ┌──────────────────────────────┐
+│ FastAPI Backend (Phase 2)     │        │ Coding Agents (Phase 1)      │
+│ src/memora/api/main.py        │        │ Codex · Claude Code · Cursor │
+│  ├── Auth & RBAC (Argon2+JWT) │        │  └── memora-mcp (stdio MCP)  │
+│  ├── 10 Routers (31 endpoints)│        │       5 memora_* tools       │
+│  └── ApplicationMemoryService │        └──────────────┬───────────────┘
+└──────┬───────────────┬────────┘                       │
+       │               │                                ▼
+       ▼               │                        MemoraWorkflow
+  PostgreSQL 16        │                    (src/memora/workflows/)
+(SQLAlchemy 2.x +      │                                │
+ Alembic metadata)     └───────────────┬────────────────┘
+                                       ▼
+                           GeniffyClientWrapper
+                        (src/memora/integrations/geniffy/)
+                                       │
+                                       ▼
+                        Geniffy Shared Memory Space
+                             (`memora_studio1`)
 ```
 
-- **Phase 0 (`src/memora/integrations/geniffy/`, `src/memora/config/`, `src/memora/core/`, `src/memora/utils/`)**: Geniffy SDK wrapper, space-scoped access, secret-safe settings/logging, briefing/memory/correction ops, remote MCP probe.
-- **Phase 1 (`src/memora/workflows/`, `src/memora/mcp/`)**: Agent workflow orchestration, 5 `memora_*` stdio MCP tools, `AGENTS.md`/`CLAUDE.md` operating protocol, and synthetic connection-pool demo fixture.
-- **Phase 2 (`src/memora/api/`, `src/memora/auth/`, `src/memora/db/`, `src/memora/services/`, `src/memora/schemas/`, `alembic/`)**: FastAPI REST API, Argon2 + JWT auth, project isolation RBAC, PostgreSQL metadata models + Alembic migrations, and centralized `ApplicationMemoryService`.
-- **Phase 3 (`frontend/`)**: Next.js 16 + React 19 + TypeScript + Tailwind CSS 4 web dashboard with `HttpOnly` cookie BFF, Memory Explorer, Session/Attempt/Handoff inspector, Agents, Evaluations comparison, Team instructions, and Settings.
+### Phase Roadmap & Current Status
 
-**Geniffy is the sole persistent shared-memory provider.** PostgreSQL stores Memora product metadata and evaluation observations only.
+| Phase | Scope | Current Status | Details |
+|---|---|---|---|
+| **Phase 0** | Geniffy SDK wrapper, config, logging, briefing/memory ops, MCP probe | Code complete / Blocked on live `GENIFFY_API_KEY` | [`phase0.md`](phase0.md) · [`PHASE_0_STATUS.md`](PHASE_0_STATUS.md) |
+| **Phase 1** | `MemoraWorkflow`, local `memora-mcp` stdio server, agent protocols, synthetic demo | Complete with limitations (Audit `P1-AUD-01`..`04` fixed) | [`phase1.md`](phase1.md) · [`PHASE_1_STATUS.md`](PHASE_1_STATUS.md) |
+| **Phase 2** | FastAPI REST API, PostgreSQL ORM models, Alembic migrations, Argon2 + JWT RBAC | Code complete / Pending live PostgreSQL & Geniffy | [`phase2.md`](phase2.md) · [`PHASE_2_STATUS.md`](PHASE_2_STATUS.md) |
+| **Phase 3** | Next.js 16 + React 19 + Tailwind 4 Dashboard, HttpOnly Cookie BFF, 3 API additions | Complete with limitations (Built & HTTP E2E verified on SQLite) | [`phase3.md`](phase3.md) · [`PHASE_3_STATUS.md`](PHASE_3_STATUS.md) |
+| **Phase 4** | Production hardening, paired memory-OFF vs memory-ON benchmarks, demo video | Upcoming | Planned per [`prd.md`](prd.md) |
 
 ---
 
-## Local Setup
+## Repository Structure
+
+```text
+oryo/
+├── alembic/                    # Alembic config & initial 0001_initial_schema PostgreSQL migration
+├── config/                     # Sample project and agent JSON configurations
+├── demo/synthetic_pool_app/    # Isolated synthetic PostgreSQL pool shutdown leak fixture & tests
+├── docs/                       # Architecture, Geniffy setup, MCP onboarding, API contract & audit reports
+├── frontend/                   # Phase 3 Next.js 16 + React 19 + Tailwind CSS 4 Web Dashboard
+│   ├── app/                    # App Router pages + /api/auth/* & /api/memora/[...path] BFF handlers
+│   ├── components/             # AppShell, ErrorBanner, EmptyState, StatusBadge, ui/ primitives
+│   ├── features/               # Feature views (auth, dashboard, projects, memory, sessions, handoffs, agents, evaluations, team, settings)
+│   ├── lib/                    # Centralized MemoraApiClient, endpoints, cookie/CSRF helpers
+│   ├── providers/              # ThemeProvider, QueryProvider, ToastProvider
+│   └── __tests__/              # Vitest + React Testing Library + BFF security tests
+├── scripts/                    # check_environment.py, verify_geniffy.py, run_demo_workflow.py
+├── src/memora/                 # Python package (Phase 0 + Phase 1 + Phase 2 + Phase 3 API additions)
+│   ├── api/                    # FastAPI app factory, RequestContextMiddleware, 10 routers
+│   ├── auth/                   # Argon2id password hashing, HS256 JWT tokens, RBAC dependencies
+│   ├── config/                 # Pydantic BaseSettings (MemoraSettings & BackendSettings)
+│   ├── core/                   # Exception hierarchy & workflow Pydantic models
+│   ├── db/                     # SQLAlchemy 2.x Base, engine/session lifecycle, 9 ORM models
+│   ├── integrations/geniffy/   # Sole persistent memory adapter (client, briefing, operations, mcp_client)
+│   ├── mcp/                    # Stdio MCP server (`memora-mcp`) & strict Pydantic input schemas
+│   ├── schemas/                # FastAPI Pydantic v2 request/response schemas
+│   ├── services/               # ApplicationMemoryService + project/agent/session/evaluation/audit services
+│   ├── utils/                  # Secret-redacting structured JSON logger
+│   └── workflows/              # Transport-independent agent session/finding/handoff workflows
+├── tests/                      # Pytest unit, DB/Alembic, FastAPI, RBAC & gated Geniffy integration suite
+├── AGENTS.md / CLAUDE.md       # Mandatory Memora agent operating protocol
+├── docker-compose.yml          # PostgreSQL 16 service definition
+└── technicaldocumentation.md   # Living architecture bible & implementation tracker
+```
+
+---
+
+## Memora MCP Server & Agent Protocol
+
+Built on the official Python MCP SDK (`mcp==2.3.0`), [`memora-mcp`](src/memora/mcp/server.py) runs locally over `stdio` so Codex and Claude Code share the same workflows and Geniffy space (`memora_studio1`):
+
+| MCP Tool | Inputs | Purpose |
+|---|---|---|
+| `memora_start_session` | `task`, `agent_name`, `project_id`, `developer_id?` | Starts a session, fetches a Geniffy briefing + prior attempts/handoffs, categorizes findings vs. dead ends. |
+| `memora_search_history` | `query`, `session_id`, `category?`, `limit?` | Searches Geniffy across `memories`, `saved`, `lessons`, `episodes`, and `intentions` before trying fixes. |
+| `memora_record_finding` | `session_id`, `category`, `title`, `content`, `evidence?`, `files_affected?`, `confidence?` | Validates inputs & blocks secrets; requires failure/fix evidence for `failed_attempt` and `successful_fix`. |
+| `memora_correct_memory` | `memory_id`, `corrected_content`, `reason` | Updates outdated Geniffy memories (`<= 2000` chars) preserving bounded correction reason & history. |
+| `memora_finish_session` | `session_id`, `done`, `next`, `broken`, `summary?`, `files_changed?`, `tests_run?` | Persists a deterministic `DONE / NEXT / BROKEN` Markdown handoff and closes the session. |
+
+### Connecting Coding Agents
+- **Mandatory protocol:** [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md)
+- **Claude Code:** Copy [`.mcp.json.example`](.mcp.json.example) to `.mcp.json` (gitignored); see [`.claude/README.md`](.claude/README.md).
+- **OpenAI Codex:** Copy [`.codex/config.toml.example`](.codex/config.toml.example) to `.codex/config.toml` (gitignored); see [`.codex/README.md`](.codex/README.md).
+- **Onboarding guide:** [`docs/AGENT_ONBOARDING.md`](docs/AGENT_ONBOARDING.md) & [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md).
+
+---
+
+## Backend REST API (FastAPI + PostgreSQL)
+
+PostgreSQL stores project workspace metadata, RBAC memberships, agents, sessions, attempts, canonical handoffs, observed evaluation runs, and sanitized audit trails. **It never stores Geniffy API keys or replaces Geniffy.**
+
+- `GET /health`, `GET /health/ready` — Liveness + database/Geniffy readiness check.
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` — Argon2id authentication + HS256 JWT issuance.
+- `POST/GET/PATCH /api/projects/{project_id}`, `GET /api/projects/{project_id}/audit-events` — Project CRUD mapped 1:1 to a validated `geniffy_space_name` + activity feed.
+- `POST/GET/PATCH /api/projects/{project_id}/members/{member_id}` — Owner-managed teammate tracking & external Geniffy scoped-key instructions.
+- `GET/POST /api/projects/{project_id}/agents`, `PATCH /api/agents/{agent_id}` — Agent registration (`CODEX`, `CLAUDE_CODE`, `CURSOR`, `OPENCODE`, `OTHER`).
+- `POST/GET/PATCH /api/projects/{project_id}/sessions` & `/api/sessions/{session_id}` — Session metadata lifecycle.
+- `POST/GET /api/sessions/{session_id}/attempts` — Engineering attempts linked to sessions.
+- `POST/GET /api/sessions/{session_id}/handoff`, `GET /api/projects/{project_id}/handoffs` — Canonical `DONE / NEXT / BROKEN` handoffs.
+- `POST /api/projects/{project_id}/memory/briefing`, `GET /memory/context`, `POST /memory/correct` — Project-isolated Geniffy calls via `ApplicationMemoryService`.
+- `POST/GET /api/projects/{project_id}/evaluations` — Records real observed `memory_mode` (`on` / `off`) metrics (never fabricated).
+
+Full request/response contracts are documented in [`docs/PHASE_3_API_CONTRACT.md`](docs/PHASE_3_API_CONTRACT.md).
+
+---
+
+## Web Dashboard (`frontend/`)
+
+Built with **Next.js 16 App Router**, **React 19**, **TypeScript (`strict: true`)**, **Tailwind CSS 4**, and **TanStack Query**:
+
+- **Routes:** `/login`, `/register`, `/dashboard`, `/projects`, `/projects/new`, `/projects/[projectId]`, `/memory`, `/sessions`, `/sessions/[sessionId]`, `/handoffs`, `/agents`, `/evaluations`, `/team`, `/settings`.
+- **Dashboard Highlights:**
+  - **Memory Explorer:** Runs task briefings, searches project context across Geniffy categories, displays an explicit untrusted-memory notice, renders memory text safely without HTML injection, and supports audited corrections.
+  - **Sessions & Handoffs:** Inspects session timelines, attempt outcomes/evidence, and `DONE / NEXT / BROKEN` handoffs.
+  - **Evaluations:** Records observed runs and pairs `off` vs. `on` runs sharing a `task_label` (explicitly noting missing baseline pairs rather than inventing metrics).
+  - **HttpOnly BFF:** Login/registration routes store the FastAPI JWT in an `HttpOnly`, `SameSite=Lax` cookie (`memora_session`) and never persist tokens in `localStorage`.
+
+See [`frontend/README.md`](frontend/README.md) for frontend architecture details.
+
+---
+
+## Prerequisites & Local Setup
+
+- **Python:** `3.12+`
+- **Node.js & npm:** Node `20+` (`v24.15.0` verified) and npm (`11.12.1` verified)
+- **PostgreSQL 16:** Docker Desktop (using [`docker-compose.yml`](docker-compose.yml)) or local PostgreSQL instance
+- **Geniffy Account:** Space-scoped key for `memora_studio1` created via [Geniffy Keys](https://geniffy.com/app/keys) or `POST https://api.geniffy.com/v1/keys`, with **Approve everything first** enabled in [Skills Review](https://geniffy.com/app/skills/review) (see [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md)).
+
+### 1. Configure Environment
 
 ```bash
 python3.12 -m venv .venv
@@ -48,88 +202,124 @@ pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-Configure `.env`:
-- `GENIFFY_API_KEY`: space-scoped Geniffy key for `memora_studio1` (see [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md)).
-- `DATABASE_URL`: PostgreSQL URL (default matches `docker-compose.yml`).
-- `MEMORA_AUTH_SECRET`: strong random secret (required in `staging` / `production`).
+Edit `.env` (never commit `.env` — it is gitignored):
+
+| Variable | Purpose | Default / Example |
+|---|---|---|
+| `GENIFFY_API_KEY` | Space-scoped Geniffy API key (server/MCP only, never browser) | *(set locally)* |
+| `GENIFFY_PROJECT_SPACE` | Shared Geniffy space name for Phase 0/1 CLI & MCP | `memora_studio1` |
+| `MEMORA_PROJECT_ID` | Logical Memora project ID attached to MCP memories | `memora_studio1` |
+| `DATABASE_URL` | PostgreSQL connection string for FastAPI & Alembic | `postgresql+psycopg://memora:memora@localhost:5432/memora` |
+| `MEMORA_AUTH_SECRET` | JWT signing key (required `>= 32` chars in staging/production) | *(generate random secret)* |
+| `MEMORA_CORS_ORIGINS` | Allowed frontend origins | `["http://localhost:3000","http://127.0.0.1:3000"]` |
+| `MEMORA_API_BASE_URL` | Server-side FastAPI URL used by Next.js BFF route handlers | `http://127.0.0.1:8000` |
+| `NEXT_PUBLIC_API_BASE_URL` | Non-secret public API reference URL | `http://localhost:8000` |
 
 Validate environment:
+
 ```bash
-python scripts/check_environment.py
+.venv/bin/python scripts/check_environment.py
 ```
 
 ---
 
-## Database & FastAPI Startup (Phase 2)
+## Running the Application
+
+Run PostgreSQL, FastAPI, and the Next.js Dashboard in separate terminals:
 
 ```bash
-# Start PostgreSQL
+# Terminal 1: Start PostgreSQL 16 & run Alembic migrations
 docker compose up -d postgres
-
-# Apply Alembic migrations
 .venv/bin/alembic upgrade head
 
-# Start FastAPI server
+# Terminal 2: Start FastAPI backend API (OpenAPI docs at http://127.0.0.1:8000/docs)
 .venv/bin/uvicorn memora.api.main:app --reload
-```
 
-OpenAPI docs are served at `http://127.0.0.1:8000/docs` when running locally.
-
----
-
-## Web Dashboard Startup (Phase 3)
-
-```bash
+# Terminal 3: Install & start Next.js 16 dashboard (http://localhost:3000)
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. See [`frontend/README.md`](frontend/README.md) for frontend BFF cookie configuration (`MEMORA_API_BASE_URL` / `NEXT_PUBLIC_API_BASE_URL`) and verification scripts (`npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`).
+To run the local coding-agent stdio MCP server directly:
 
----
-
-## MCP Setup for Codex & Claude Code (Phase 1)
-
-- **Shared agent protocol**: [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md)
-- **Claude Code**: [`.claude/README.md`](.claude/README.md) and [`.mcp.json.example`](.mcp.json.example)
-- **Codex**: [`.codex/README.md`](.codex/README.md) and [`.codex/config.toml.example`](.codex/config.toml.example)
-
-Run the local stdio MCP server directly:
 ```bash
 .venv/bin/memora-mcp
 ```
 
 ---
 
-## Testing & Verification
+## Cross-Agent Bug Demo (`demo/synthetic_pool_app/`)
+
+Memora ships an isolated synthetic bug scenario modeling **PostgreSQL connection pool exhaustion caused by an unclosed shutdown lifecycle** (`demo/synthetic_pool_app/pool_service.py`):
+
+1. **Verify synthetic bug fixture locally:**
+   ```bash
+   .venv/bin/pytest demo/synthetic_pool_app/test_pool_lifecycle.py -v
+   ```
+2. **Run Agent A (`codex`) -> Geniffy -> Agent B (`claude-code`) workflow (requires `GENIFFY_API_KEY`):**
+   ```bash
+   .venv/bin/python scripts/run_demo_workflow.py
+   ```
+   > **Honesty note:** Without `GENIFFY_API_KEY`, `run_demo_workflow.py` fails closed with `[BLOCKED]` (exit code `2`) rather than simulating Geniffy persistence.
+
+---
+
+## Security & Trust Boundaries
+
+1. **No secrets in browser or Git:** `.env`, `.env.*`, `.mcp.json`, `.codex/config.toml`, and `*.key`/`*.pem` are excluded via [`.gitignore`](.gitignore). `GENIFFY_API_KEY` stays strictly in server Python code / local stdio MCP.
+2. **HttpOnly cookie BFF:** Next.js BFF routes store JWTs in `HttpOnly`, `SameSite=Lax` cookies (`Secure` over HTTPS / `MEMORA_COOKIE_SECURE=true`) with CSRF (`X-Memora-CSRF: 1` + same-host `Origin`) checks and upstream path allowlisting.
+3. **Pre-write secret rejection & log redaction:** `assert_no_secrets()` rejects `gnf_*`, `sk-*`, `AKIA*`, private keys, and inline credential assignments before saving to Geniffy or PostgreSQL; `SecretRedactingFilter` scrubs logs and error responses.
+4. **Immutable server-bound spaces:** API endpoints resolve `geniffy_space_name` strictly from RBAC-authorized `Project` database rows—clients cannot switch spaces via request parameters.
+5. **Untrusted memory treatment:** All recalled Geniffy content carries `UNTRUSTED_MEMORY_NOTICE` and renders in the UI strictly as escaped plain text, never executable HTML or commands.
+
+---
+
+## Verification & Test Commands
+
+### Backend Checks
 
 ```bash
-# Lint & unit/API/DB tests (mocked Geniffy; SQLite test DB)
+# Python bytecode compile & Ruff lint
+.venv/bin/python -m compileall -q src tests scripts demo alembic
 .venv/bin/ruff check src tests scripts demo alembic
+
+# Unit, DB/Alembic, Memory Service & FastAPI integration suite (SQLite + mocked Geniffy)
 .venv/bin/pytest -v
 
-# Synthetic connection-pool demo fixture tests
+# Synthetic bug fixture tests
 .venv/bin/pytest demo/synthetic_pool_app/test_pool_lifecycle.py -v
 
-# Live Geniffy SDK + MCP verification (requires GENIFFY_API_KEY)
+# Live Geniffy SDK + MCP check (requires GENIFFY_API_KEY)
 .venv/bin/python scripts/verify_geniffy.py
-
-# Live cross-agent demo runner (requires GENIFFY_API_KEY; prints [BLOCKED] if unset)
-.venv/bin/python scripts/run_demo_workflow.py
 ```
+
+### Frontend Checks
+
+```bash
+cd frontend
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+```
+
+### Observed Verification Snapshot (2026-12-17)
+
+- **Backend:** `compileall` PASS · `ruff check` PASS · `pytest -v` -> `64 passed, 1 skipped` (`test_geniffy_integration.py` skipped because `GENIFFY_API_KEY` is unset; DB/API tests ran against SQLite + mocked Geniffy) · `demo/synthetic_pool_app/test_pool_lifecycle.py` -> `3 passed`.
+- **Frontend:** `tsc --noEmit` PASS · `eslint .` PASS · `vitest run` -> `4` files, `11` tests PASS · `next build` PASS (`20` App Router routes/API handlers built).
+- **Live HTTP BFF <-> FastAPI Smoke:** `next start :13000` <-> `uvicorn :18000` on ephemeral SQLite DB -> `E2E_HTTP_BFF_PROXY_PASS` (verified SSR redirect, `HttpOnly` cookie auth, RBAC `403`, full resource CRUD, fail-closed `503` without `GENIFFY_API_KEY`).
+- **Pending External Runtime Checks:** Live PostgreSQL 16 (`docker compose up -d postgres`) awaits starting Docker Desktop; live Geniffy persistence & cross-agent UI/CLI execution await configuring `GENIFFY_API_KEY`.
 
 ---
 
 ## Documentation Index
 
 - [`technicaldocumentation.md`](technicaldocumentation.md) — Living architecture bible & implementation tracker
-- [`docs/PHASE_0_VERIFICATION.md`](docs/PHASE_0_VERIFICATION.md) — Phase 0 audit & verification status
-- [`docs/PHASE_1_STATUS.md`](docs/PHASE_1_STATUS.md) — Phase 1 audit, remediation log, & status
-- [`docs/PHASE_2_STATUS.md`](docs/PHASE_2_STATUS.md) — Phase 2 backend, DB, auth, & API status
-- [`docs/PHASE_3_API_CONTRACT.md`](docs/PHASE_3_API_CONTRACT.md) — Phase 3 REST API contract & gap audit
-- [`docs/PHASE_3_STATUS.md`](docs/PHASE_3_STATUS.md) — Phase 3 web dashboard verification & status
-- [`frontend/README.md`](frontend/README.md) — Web dashboard setup & verification commands
-- [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md) — Space-scoped keys & Skills Review setup
-- [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md) — Phase 1 workflow & synthetic demo guide
-- [`docs/AGENT_ONBOARDING.md`](docs/AGENT_ONBOARDING.md) — Coding agent protocol
+- [`phase0.md`](phase0.md) · [`PHASE_0_STATUS.md`](PHASE_0_STATUS.md) · [`docs/PHASE_0_VERIFICATION.md`](docs/PHASE_0_VERIFICATION.md) — Phase 0 foundation
+- [`phase1.md`](phase1.md) · [`PHASE_1_STATUS.md`](PHASE_1_STATUS.md) · [`docs/PHASE_1_STATUS.md`](docs/PHASE_1_STATUS.md) · [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md) — Phase 1 MCP workflow & audit
+- [`phase2.md`](phase2.md) · [`PHASE_2_STATUS.md`](PHASE_2_STATUS.md) · [`docs/PHASE_2_STATUS.md`](docs/PHASE_2_STATUS.md) — Phase 2 FastAPI + PostgreSQL backend
+- [`phase3.md`](phase3.md) · [`PHASE_3_STATUS.md`](PHASE_3_STATUS.md) · [`docs/PHASE_3_STATUS.md`](docs/PHASE_3_STATUS.md) · [`docs/PHASE_3_API_CONTRACT.md`](docs/PHASE_3_API_CONTRACT.md) — Phase 3 Next.js web dashboard
+- [`frontend/README.md`](frontend/README.md) — Frontend setup & BFF security details
+- [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md) — Account setup, space-scoped teammate keys & Skills Review
+- [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) · [`docs/AGENT_ONBOARDING.md`](docs/AGENT_ONBOARDING.md) — MCP transport & agent protocol
