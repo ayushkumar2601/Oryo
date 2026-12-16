@@ -1,0 +1,75 @@
+{
+  "skills": {
+    "backend-craft": {
+      "commit": "4c2ea06aa2aba5465a0f088228283f34fc9dae5b",
+      "computedHash": "472c2a13c7ea57841b9e52e2d07544edca88285448e39d48243a3549b6e1edd2",
+      "skillPath": "skills/backend-apis/backend-craft/SKILL.md",
+      "source": "Emmraan/agent-skills",
+      "sourceType": "github"
+    },
+    "deep-agents-memory": {
+      "commit": "104ef73e27066c3eaaa1a8f5bc5fe44aed4c9aca",
+      "computedHash": "eda666bdbd701fa509bc551a8e3d24c7fcc14f5ade5cd83d7fec874558af9b77",
+      "skillPath": "skills/.legacy/deep-agents-memory/SKILL.md",
+      "source": "langchain-ai/langchain-skills",
+      "sourceType": "github"
+    },
+    "fastapi-python": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "dcd375a6d6b3874ad5a11237399a20c851e6b221dee5dd3ad52a7d67bb3e53e8",
+      "skillPath": "fastapi-python/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "mcp-builder": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285",
+      "skillPath": "skills/mcp-builder/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "mcp-server-patterns": {
+      "commit": "bf100d562a6643406a67a0ec3c63a6b68058112f",
+      "computedHash": "7e2d81fd8515cc6a9dc1e8cafee476fcee4361d0922e1336a3d14ba655f694d5",
+      "skillPath": "skills/mcp-server-patterns/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "postgresql-best-practices": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "d0a6b67c67d1d4ce53fb99b862c6fb56927491af66496fde58579b61dc1cf60e",
+      "skillPath": "postgresql-best-practices/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "python-testing": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "a0c82b3ddcbdfdf88af8c8495ae5d828f8a59003fb1430c39a8f092630917e9e",
+      "skillPath": "python-testing/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "security-best-practices": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "4a5664311a69cefb991dbe9aa6de8bc2eb98db8281c8d9b11c18f24491ae6a19",
+      "skillPath": "security-best-practices/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
