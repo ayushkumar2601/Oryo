@@ -1,0 +1,53 @@
+"""Memory API request and response schemas."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class BriefingRequest(BaseModel):
+    """Request a task-specific Geniffy briefing for a project."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    cue: str = Field(..., min_length=3, max_length=4000)
+    budget_chars: int = Field(default=6000, ge=500, le=40000)
+
+
+class BriefingApiResponse(BaseModel):
+    """Geniffy briefing response (never includes secrets)."""
+
+    project_slug: str
+    geniffy_space: str
+    cue: str
+    briefing_text: str
+    now: list[dict[str, Any]]
+    due: list[dict[str, Any]]
+    lessons: list[dict[str, Any]]
+    episodes: list[dict[str, Any]]
+    attempts: list[dict[str, Any]]
+    memories: list[dict[str, Any]]
+    is_empty: bool
+    trust_notice: str
+
+
+class MemoryCorrectApiRequest(BaseModel):
+    """Correct an inaccurate memory in the project's Geniffy space."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    memory_id: str = Field(..., min_length=1, max_length=64)
+    corrected_content: str = Field(..., min_length=1, max_length=2000)
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class MemoryCorrectApiResponse(BaseModel):
+    """Result of correcting a Geniffy memory."""
+
+    project_slug: str
+    geniffy_space: str
+    memory_id: int
+    corrected_text: str
+    status: str = "corrected"
