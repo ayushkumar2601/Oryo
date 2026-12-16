@@ -191,7 +191,9 @@ class BackendSettings(BaseSettings):
     memora_log_level: str = Field(default="INFO")
     memora_auth_secret: SecretStr | None = Field(default=None)
     memora_access_token_ttl_minutes: int = Field(default=120, ge=5, le=1440)
-    memora_cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    memora_cors_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
 
     geniffy_api_key: SecretStr | None = Field(default=None)
     geniffy_project_space: str = Field(default="memora_studio1")
