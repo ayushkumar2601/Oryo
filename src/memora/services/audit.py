@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from memora.db.models import AuditEvent
@@ -43,3 +44,31 @@ def record_audit_event(
     )
     db.add(event)
     return event
+
+
+def list_project_audit_events(
+    db: Session,
+    *,
+    project_id: uuid.UUID,
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[AuditEvent], int]:
+    """List recent sanitized audit events for a project."""
+    total = (
+        db.scalar(
+            select(func.count())
+            .select_from(AuditEvent)
+            .where(AuditEvent.project_id == project_id)
+        )
+        or 0
+    )
+    rows = list(
+        db.scalars(
+            select(AuditEvent)
+            .where(AuditEvent.project_id == project_id)
+            .order_by(AuditEvent.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, int(total)

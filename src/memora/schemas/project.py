@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -78,3 +79,25 @@ class ProjectMemberResponse(BaseModel):
     key_setup_status: str
     created_at: datetime
     key_setup_instructions: dict[str, str] | None = None
+
+
+class ProjectMemberUpdateRequest(BaseModel):
+    """Update a project member's role or external key provisioning status."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    role: MemberRole | None = None
+    key_setup_status: KeySetupStatus | None = None
+
+
+class AuditEventResponse(BaseModel):
+    """Sanitized project audit event metadata for activity feeds."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    project_id: uuid.UUID
+    actor_label: str
+    event_type: str
+    event_metadata: dict[str, Any]
+    created_at: datetime

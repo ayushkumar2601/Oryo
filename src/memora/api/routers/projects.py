@@ -18,11 +18,13 @@ from memora.api.dependencies import (
 from memora.db.models import Project, User
 from memora.schemas.common import PaginatedResponse
 from memora.schemas.project import (
+    AuditEventResponse,
     ProjectCreateRequest,
     ProjectResponse,
     ProjectUpdateRequest,
 )
 from memora.services import project as project_service
+from memora.services.audit import list_project_audit_events
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -94,3 +96,25 @@ def update_project(
         stack=payload.stack,
     )
     return ProjectResponse.model_validate(updated)
+
+
+@router.get("/{project_id}/audit-events", response_model=PaginatedResponse[AuditEventResponse])
+def list_audit_events(
+    access: Annotated[tuple[Project, str], Depends(require_project_access)],
+    db: Annotated[Session, Depends(get_db)],
+    pagination: Annotated[PaginationParams, Depends(get_pagination)],
+) -> PaginatedResponse[AuditEventResponse]:
+    """List recent sanitized project audit events for dashboard activity feeds."""
+    project, _ = access
+    rows, total = list_project_audit_events(
+        db,
+        project_id=project.id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return PaginatedResponse(
+        items=[AuditEventResponse.model_validate(row) for row in rows],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
