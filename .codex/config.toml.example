@@ -1,0 +1,7 @@
+# Example Codex MCP configuration for Memora shared memory.
+# Copy this section into ~/.codex/config.toml or project-local .codex/config.toml
+# and export GENIFFY_API_KEY (a space-scoped key for memora_studio1) before launching Codex.
+
+[mcp_servers.geniffy]
+url = "https://api.geniffy.com/mcp"
+bearer_token_env_var = "GENIFFY_API_KEY"
