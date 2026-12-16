@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: memora-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-memora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-memora}
+      POSTGRES_DB: ${POSTGRES_DB:-memora}
+    ports:
+      - "5432:5432"
+    volumes:
+      - memora_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-memora} -d ${POSTGRES_DB:-memora}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  memora_pgdata:
