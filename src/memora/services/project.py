@@ -253,3 +253,34 @@ def list_project_members(
         ).all()
     )
     return rows, int(total)
+
+
+def update_project_member(
+    db: Session,
+    *,
+    project: Project,
+    member: ProjectMember,
+    actor: User,
+    role: MemberRole | None = None,
+    key_setup_status: KeySetupStatus | None = None,
+) -> ProjectMember:
+    """Update a project member's role or Geniffy key setup status."""
+    if role is not None:
+        member.role = role.value
+    if key_setup_status is not None:
+        member.key_setup_status = key_setup_status.value
+
+    record_audit_event(
+        db,
+        project_id=project.id,
+        actor_label=actor.email,
+        event_type="project.member_updated",
+        metadata={
+            "member_id": str(member.id),
+            "role": member.role,
+            "key_setup_status": member.key_setup_status,
+        },
+    )
+    db.commit()
+    db.refresh(member)
+    return member

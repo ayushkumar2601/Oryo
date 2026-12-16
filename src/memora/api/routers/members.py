@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from memora.api.dependencies import (
@@ -15,9 +16,13 @@ from memora.api.dependencies import (
     require_project_access,
     require_project_owner,
 )
-from memora.db.models import Project, User
+from memora.db.models import Project, ProjectMember, User
 from memora.schemas.common import PaginatedResponse
-from memora.schemas.project import ProjectMemberCreateRequest, ProjectMemberResponse
+from memora.schemas.project import (
+    ProjectMemberCreateRequest,
+    ProjectMemberResponse,
+    ProjectMemberUpdateRequest,
+)
 from memora.services import project as project_service
 
 router = APIRouter(prefix="/api/projects/{project_id}/members", tags=["members"])
@@ -71,3 +76,33 @@ def list_members(
         limit=pagination.limit,
         offset=pagination.offset,
     )
+
+
+@router.patch("/{member_id}", response_model=ProjectMemberResponse)
+def update_member(
+    member_id: uuid.UUID,
+    payload: ProjectMemberUpdateRequest,
+    project: Annotated[Project, Depends(require_project_owner)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> ProjectMemberResponse:
+    """Update a member's role or external Geniffy key provisioning status (owner only)."""
+    member = db.get(ProjectMember, member_id)
+    if member is None or member.project_id != project.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project member not found.",
+        )
+    updated = project_service.update_project_member(
+        db,
+        project=project,
+        member=member,
+        actor=current_user,
+        role=payload.role,
+        key_setup_status=payload.key_setup_status,
+    )
+    out = ProjectMemberResponse.model_validate(updated)
+    out.key_setup_instructions = project_service.build_scoped_key_instructions(
+        project, updated.teammate_identity
+    )
+    return out
