@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from memora.api.dependencies import (
@@ -68,3 +68,19 @@ def list_project_handoffs(
         limit=pagination.limit,
         offset=pagination.offset,
     )
+
+
+@router.get("/api/sessions/{session_id}/handoff", response_model=HandoffResponse)
+def get_session_handoff(
+    access: Annotated[tuple[SessionModel, Project, str], Depends(require_session_access)],
+    db: Annotated[Session, Depends(get_db)],
+) -> HandoffResponse:
+    """Retrieve the canonical handoff recorded for a single authorized session."""
+    sess, _, _ = access
+    handoff = session_service.get_session_handoff(db, session_id=sess.id)
+    if handoff is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No handoff recorded for this session yet.",
+        )
+    return HandoffResponse.model_validate(handoff)

@@ -273,3 +273,12 @@ def list_project_handoffs(
         db.scalars(base_stmt.order_by(Handoff.created_at.desc()).limit(limit).offset(offset)).all()
     )
     return rows, int(total)
+
+
+def get_session_handoff(
+    db: Session,
+    *,
+    session_id: uuid.UUID,
+) -> Handoff | None:
+    """Fetch the canonical handoff recorded for a session, if present."""
+    return db.scalars(select(Handoff).where(Handoff.session_id == session_id)).first()
