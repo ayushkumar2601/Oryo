@@ -15,6 +15,14 @@ class SecretContentError(MemoraError):
     """Raised when content appears to contain secrets and must not be persisted."""
 
 
+class WorkflowValidationError(MemoraError):
+    """Raised when session, finding, or handoff workflow input is invalid."""
+
+
+class SessionConflictError(MemoraError):
+    """Raised when a session ID is unknown, already closed, or conflicts with active state."""
+
+
 class GeniffyIntegrationError(MemoraError):
     """Base exception for errors originating from Geniffy API or MCP calls."""
 

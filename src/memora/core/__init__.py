@@ -13,6 +13,8 @@ from .exceptions import (
     MCPIntegrationError,
     MemoraError,
     SecretContentError,
+    SessionConflictError,
+    WorkflowValidationError,
 )
 
 __all__ = [
@@ -28,4 +30,6 @@ __all__ = [
     "MCPIntegrationError",
     "MemoraError",
     "SecretContentError",
+    "SessionConflictError",
+    "WorkflowValidationError",
 ]
