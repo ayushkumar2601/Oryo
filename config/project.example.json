@@ -1,0 +1,11 @@
+{
+  "project_id": "memora_studio1",
+  "display_name": "Memora — Studio1 Buildathon (PS-05)",
+  "memory_provider": "geniffy",
+  "geniffy": {
+    "project_space": "memora_studio1",
+    "region": "in",
+    "mcp_url": "https://api.geniffy.com/mcp",
+    "skills_review_required": true
+  }
+}
