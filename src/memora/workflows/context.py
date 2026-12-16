@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from memora.core.models import CategorizedContext, CategorizedMemoryItem, FindingCategory
@@ -9,7 +10,13 @@ from memora.integrations.geniffy.briefing import BriefingResult
 from memora.integrations.geniffy.operations import SearchResult
 
 
-def _infer_category(text: str, labels: dict[str, str] | None = None) -> str:
+def _stable_id(prefix: str, text: str) -> str:
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:10]
+    return f"{prefix}:{digest}"
+
+
+def infer_category(text: str, labels: dict[str, str] | None = None) -> str:
+    """Infer Memora category from explicit labels or structured Markdown markers."""
     if labels and labels.get("category"):
         return str(labels["category"])
     upper = text.upper()
@@ -23,6 +30,8 @@ def _infer_category(text: str, labels: dict[str, str] | None = None) -> str:
         return FindingCategory.BUG_DISCOVERY.value
     if "[TECHNICAL_CONSTRAINT]" in upper:
         return FindingCategory.TECHNICAL_CONSTRAINT.value
+    if "[LEARNING]" in upper:
+        return FindingCategory.LEARNING.value
     if "[HANDOFF]" in upper:
         return "handoff"
     return "general"
@@ -77,12 +86,12 @@ def _from_raw_dict(
         or entry.get("what")
         or ""
     ).strip()
-    raw_id = entry.get("id") or source.get("id") or f"{prefix}:{abs(hash(text)) % 100000}"
+    raw_id = entry.get("id") or source.get("id") or _stable_id(prefix, text)
     title = str(entry.get("title") or source.get("title") or "")
     category = (
         default_category
         if default_category != "auto"
-        else _infer_category(f"{title}\n{text}", labels)
+        else infer_category(f"{title}\n{text}", labels)
     )
     return CategorizedMemoryItem(
         id=str(raw_id),
@@ -94,6 +103,89 @@ def _from_raw_dict(
         status=str(entry.get("status") or "current"),
         provenance=f"geniffy:{prefix}",
     )
+
+
+def classify_search_results(
+    raw: SearchResult,
+    *,
+    category_filter: FindingCategory | None = None,
+    project_filter: str | None = None,
+) -> tuple[list[CategorizedMemoryItem], list[CategorizedMemoryItem], list[CategorizedMemoryItem]]:
+    """Classify search results across memories, saved passages, lessons, and episodes."""
+    findings: list[CategorizedMemoryItem] = []
+    failed_attempts: list[CategorizedMemoryItem] = []
+    successful_fixes: list[CategorizedMemoryItem] = []
+    seen: set[str] = set()
+
+    def _matches_filters(labels: dict[str, str] | None, inferred_cat: str) -> bool:
+        proj = labels.get("project") if labels else None
+        if project_filter and proj and proj != project_filter:
+            return False
+        return not (category_filter is not None and inferred_cat != category_filter.value)
+
+    def _append(item: CategorizedMemoryItem) -> None:
+        dedup_key = f"{item.id}:{item.content[:80]}"
+        if dedup_key in seen:
+            return
+        seen.add(dedup_key)
+        findings.append(item)
+        if item.category == FindingCategory.FAILED_ATTEMPT.value:
+            failed_attempts.append(item)
+        elif item.category == FindingCategory.SUCCESSFUL_FIX.value:
+            successful_fixes.append(item)
+
+    for mem in raw.memories:
+        cat = infer_category(f"{mem.source_title or ''}\n{mem.text}")
+        if not _matches_filters(None, cat):
+            continue
+        _append(
+            CategorizedMemoryItem(
+                id=f"memory:{mem.id}",
+                title=mem.source_title or "",
+                content=mem.text,
+                category=cat,
+                source_id=mem.source_id,
+                said_at=mem.said_at,
+                status=mem.status,
+                provenance="geniffy:search.memories",
+            )
+        )
+
+    for saved in raw.saved:
+        source = saved.get("source") if isinstance(saved.get("source"), dict) else {}
+        labels = source.get("labels") if isinstance(source.get("labels"), dict) else {}
+        title = str(source.get("title") or "")
+        text = str(saved.get("text") or "")
+        if not text.strip():
+            continue
+        cat = infer_category(f"{title}\n{text}", labels)
+        if cat == "general":
+            cat = "unverified"
+        if not _matches_filters(labels, cat):
+            continue
+        _append(
+            CategorizedMemoryItem(
+                id=str(source.get("id") or _stable_id("saved", text)),
+                title=title,
+                content=text,
+                category=cat,
+                source_id=str(source.get("id")) if source.get("id") else None,
+                status="saved",
+                provenance="geniffy:search.saved",
+            )
+        )
+
+    for lesson in raw.lessons:
+        item = _from_raw_dict(lesson, default_category="auto", prefix="search_lesson")
+        if item.content and _matches_filters(None, item.category):
+            _append(item)
+
+    for episode in raw.episodes:
+        item = _from_raw_dict(episode, default_category="auto", prefix="search_episode")
+        if item.content and _matches_filters(None, item.category):
+            _append(item)
+
+    return findings, failed_attempts, successful_fixes
 
 
 def build_categorized_context(
@@ -116,7 +208,7 @@ def build_categorized_context(
                 ctx.failed_attempts,
                 seen,
                 CategorizedMemoryItem(
-                    id=f"attempt:{attempt.get('id', abs(hash(line)) % 100000)}",
+                    id=f"attempt:{attempt.get('id', _stable_id('att', line))}",
                     title="Previous failed attempt",
                     content=line,
                     category=FindingCategory.FAILED_ATTEMPT.value,
@@ -146,7 +238,7 @@ def build_categorized_context(
 
     if search_res is not None:
         for mem in search_res.memories:
-            category = _infer_category(f"{mem.source_title or ''}\n{mem.text}")
+            category = infer_category(f"{mem.source_title or ''}\n{mem.text}")
             item = CategorizedMemoryItem(
                 id=f"memory:{mem.id}",
                 title=mem.source_title or "",
@@ -208,7 +300,7 @@ def extract_outstanding_handoffs(search_res: SearchResult | None) -> list[Catego
                 handoffs,
                 seen,
                 CategorizedMemoryItem(
-                    id=str(source.get("id") or f"saved:{abs(hash(text)) % 100000}"),
+                    id=str(source.get("id") or _stable_id("saved", text)),
                     title=title or "Session handoff",
                     content=text,
                     category="handoff",

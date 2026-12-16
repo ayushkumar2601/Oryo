@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 
 from memora.core.exceptions import SessionConflictError, WorkflowValidationError
 from memora.core.models import (
-    CategorizedMemoryItem,
     ConfidenceLevel,
     CorrectMemoryResult,
     FindingCategory,
@@ -21,7 +20,11 @@ from memora.core.models import (
 from memora.integrations.geniffy.operations import GeniffyMemory, SearchResult, assert_no_secrets
 from memora.utils.logging import get_logger
 
-from .context import build_categorized_context, extract_outstanding_handoffs
+from .context import (
+    build_categorized_context,
+    classify_search_results,
+    extract_outstanding_handoffs,
+)
 from .findings import persist_finding
 from .handoff import persist_handoff
 from .validators import (
@@ -89,16 +92,13 @@ class MemoraWorkflow:
         if session_id in self._sessions:
             raise SessionConflictError(f"Duplicate session_id generated: {session_id!r}.")
 
+        # Search without Geniffy label filters so `saved`, `lessons`, `episodes`, and `intentions`
+        # are preserved alongside `memories` (space isolation is enforced via X-Geniffy-Space).
         briefing = self._memory.briefing(clean_task, project=clean_project)
-        attempts_search: SearchResult | None = self._memory.search(
-            clean_task,
-            limit=10,
-            labels={"project": clean_project},
-        )
+        attempts_search: SearchResult | None = self._memory.search(clean_task, limit=10)
         handoff_search: SearchResult | None = self._memory.search(
             "HANDOFF DONE NEXT BROKEN",
             limit=5,
-            labels={"project": clean_project, "record_type": "handoff"},
         )
 
         context = build_categorized_context(briefing, attempts_search)
@@ -150,7 +150,6 @@ class MemoraWorkflow:
         clean_query = validate_query(query)
 
         parsed_category: FindingCategory | None = None
-        labels: dict[str, str] = {"project": session.project_id}
         if category is not None:
             try:
                 parsed_category = FindingCategory(category)
@@ -159,73 +158,13 @@ class MemoraWorkflow:
                 raise WorkflowValidationError(
                     f"Invalid category {category!r}. Allowed: {allowed}."
                 ) from exc
-            labels["category"] = parsed_category.value
 
-        raw = self._memory.search(clean_query, limit=limit, labels=labels)
-        failed_attempts: list[CategorizedMemoryItem] = []
-        successful_fixes: list[CategorizedMemoryItem] = []
-        findings: list[CategorizedMemoryItem] = []
-
-        for mem in raw.memories:
-            text_upper = mem.text.upper()
-            title_upper = (mem.source_title or "").upper()
-            if (
-                "[FAILED_ATTEMPT]" in text_upper
-                or "[FAILED_ATTEMPT]" in title_upper
-                or "FAILED_ATTEMPT" in title_upper
-                or "FAILED APPROACH" in text_upper
-            ):
-                cat = FindingCategory.FAILED_ATTEMPT.value
-            elif (
-                "[SUCCESSFUL_FIX]" in text_upper
-                or "[SUCCESSFUL_FIX]" in title_upper
-                or "SUCCESSFUL_FIX" in title_upper
-            ):
-                cat = FindingCategory.SUCCESSFUL_FIX.value
-            else:
-                cat = parsed_category.value if parsed_category else "general"
-
-            item = CategorizedMemoryItem(
-                id=f"memory:{mem.id}",
-                title=mem.source_title or "",
-                content=mem.text,
-                category=cat,
-                source_id=mem.source_id,
-                said_at=mem.said_at,
-                status=mem.status,
-                provenance="geniffy:search.memories",
-            )
-            findings.append(item)
-            if cat == FindingCategory.FAILED_ATTEMPT.value:
-                failed_attempts.append(item)
-            elif cat == FindingCategory.SUCCESSFUL_FIX.value:
-                successful_fixes.append(item)
-
-        for saved in raw.saved:
-            source = saved.get("source") if isinstance(saved.get("source"), dict) else {}
-            title = str(source.get("title") or "")
-            text = str(saved.get("text") or "")
-            upper = f"{title}\n{text}".upper()
-            if "FAILED_ATTEMPT" in upper or "FAILED APPROACH" in upper:
-                cat = FindingCategory.FAILED_ATTEMPT.value
-            elif "SUCCESSFUL_FIX" in upper:
-                cat = FindingCategory.SUCCESSFUL_FIX.value
-            else:
-                cat = parsed_category.value if parsed_category else "unverified"
-            item = CategorizedMemoryItem(
-                id=str(source.get("id") or f"saved:{len(findings)}"),
-                title=title,
-                content=text,
-                category=cat,
-                source_id=str(source.get("id")) if source.get("id") else None,
-                status="saved",
-                provenance="geniffy:search.saved",
-            )
-            findings.append(item)
-            if cat == FindingCategory.FAILED_ATTEMPT.value:
-                failed_attempts.append(item)
-            elif cat == FindingCategory.SUCCESSFUL_FIX.value:
-                successful_fixes.append(item)
+        raw = self._memory.search(clean_query, limit=limit)
+        findings, failed_attempts, successful_fixes = classify_search_results(
+            raw,
+            category_filter=parsed_category,
+            project_filter=session.project_id,
+        )
 
         return SearchHistoryResult(
             session_id=session.session_id,
@@ -293,13 +232,25 @@ class MemoraWorkflow:
             raise WorkflowValidationError(
                 "Correction reason must be at least 4 characters."
             )
+        clean_content = corrected_content.strip()
+        if not clean_content:
+            raise WorkflowValidationError("corrected_content cannot be empty.")
+        if len(clean_content) > 2000:
+            raise WorkflowValidationError("corrected_content cannot exceed 2000 characters.")
         assert_no_secrets(clean_reason)
-        assert_no_secrets(corrected_content)
+        assert_no_secrets(clean_content)
 
-        # Preserve correction reason while staying within Geniffy's 2000-char limit.
-        combined = f"{corrected_content.strip()} (Correction reason: {clean_reason})"
-        if len(combined) > 2000:
-            combined = corrected_content.strip()
+        # Preserve correction reason within Geniffy's 2000-char PATCH /v1/memories/{id} limit.
+        suffix = f" (Correction reason: {clean_reason})"
+        if len(clean_content) + len(suffix) <= 2000:
+            combined = f"{clean_content}{suffix}"
+        else:
+            prefix = " (Reason: "
+            avail = 2000 - len(clean_content) - len(prefix) - 4  # "...)"
+            if avail > 0:
+                combined = f"{clean_content}{prefix}{clean_reason[:avail]}...)"
+            else:
+                combined = clean_content
 
         res = self._memory.correct(memory_id, combined)
         return CorrectMemoryResult(

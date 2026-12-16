@@ -314,3 +314,83 @@ def test_geniffy_auth_timeout_and_persistence_errors_propagate_cleanly() -> None
             evidence="unit test",
             files_affected=[],
         )
+
+
+def test_search_history_preserves_saved_passages_and_all_categories() -> None:
+    """Regression for P1-AUD-01 and P1-AUD-02: no label filter suppresses saved/lessons."""
+    wf, sdk = _build_workflow()
+    session = wf.start_session(
+        task="Inspect newly saved pool findings",
+        agent_name="claude-code",
+        project_id="memora_studio1",
+    )
+
+    # Confirm start_session did not pass labels= to search_full so Geniffy returns saved/lessons.
+    for call in sdk.search_full.call_args_list:
+        assert call.kwargs.get("labels") is None
+
+    sdk.search_full.reset_mock()
+    sdk.search_full.return_value = {
+        "memories": [
+            SimpleNamespace(
+                id=31,
+                text="[ARCHITECTURE_DECISION] Centralize memory calls in services/memory.py.",
+                kind="detail",
+                about=None,
+                status="current",
+                said_at="2026-12-17T00:00:00Z",
+                learned_at="2026-12-17T00:00:02Z",
+                quote=None,
+                source=SimpleNamespace(id="source:s31", title="Architecture"),
+            )
+        ],
+        "saved": [
+            {
+                "text": "[FAILED_ATTEMPT] Increasing pool timeout failed to stop leak.",
+                "source": {
+                    "id": "source:s32",
+                    "title": "[failed_attempt] Timeout tuning",
+                    "labels": {"project": "memora_studio1", "category": "failed_attempt"},
+                },
+            },
+            {
+                "text": "Unrelated project note should be filtered client-side.",
+                "source": {
+                    "id": "source:s33",
+                    "title": "Other",
+                    "labels": {"project": "other_project"},
+                },
+            },
+        ],
+        "lessons": [],
+        "episodes": [],
+        "intentions": [],
+    }
+
+    res = wf.search_history(query="pool", session_id=session.session_id)
+    assert sdk.search_full.call_args.kwargs.get("labels") is None
+    assert res.total_matches == 2
+    assert len(res.failed_attempts) == 1
+    assert any(item.category == "architecture_decision" for item in res.findings)
+
+    filtered = wf.search_history(
+        query="pool",
+        session_id=session.session_id,
+        category=FindingCategory.ARCHITECTURE_DECISION,
+    )
+    assert filtered.total_matches == 1
+    assert filtered.findings[0].category == "architecture_decision"
+
+
+def test_correct_memory_preserves_bounded_reason_near_limit() -> None:
+    """Regression for P1-AUD-03: reason is truncated cleanly instead of silently dropped."""
+    wf, sdk = _build_workflow()
+    long_content = "x" * 1950
+    res = wf.correct_memory(
+        memory_id="memory:11",
+        corrected_content=long_content,
+        reason="Updated after verifying pool lifecycle behavior in tests",
+    )
+    assert len(res.corrected_content) <= 2000
+    assert "(Reason:" in res.corrected_content
+    sdk.memories.correct.assert_called_once()
