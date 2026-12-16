@@ -79,6 +79,30 @@ def test_client_wrapper_maps_auth_error_without_leaking_key() -> None:
     assert "000111222" not in str(exc_info.value)
 
 
+def test_client_wrapper_for_space_shares_pool_without_mutating_parent() -> None:
+    settings = _make_settings()
+    mock_sdk = MagicMock()
+    child_sdk = MagicMock()
+    mock_sdk.space.return_value = child_sdk
+    http_client = httpx.Client()
+
+    try:
+        parent = GeniffyClientWrapper(settings, sdk_client=mock_sdk, http_client=http_client)
+        derived = parent.for_space("team_alpha", project_id="proj-alpha")
+
+        assert parent.settings.geniffy_project_space == "memora_studio1"
+        assert derived.settings.geniffy_project_space == "team_alpha"
+        assert derived.settings.memora_project_id == "proj-alpha"
+        assert derived.client is child_sdk
+        mock_sdk.space.assert_called_once_with("team_alpha")
+
+        # Closing derived wrapper must not close shared http_client.
+        derived.close()
+        assert http_client.is_closed is False
+    finally:
+        http_client.close()
+
+
 @pytest.mark.parametrize(
     ("sdk_exc", "expected_cls"),
     [

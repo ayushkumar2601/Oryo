@@ -100,9 +100,10 @@ class GeniffyClientWrapper:
         *,
         sdk_client: Geniffy | None = None,
         http_client: httpx.Client | None = None,
+        owns_http: bool | None = None,
     ) -> None:
         self.settings = settings
-        self._owns_http = http_client is None
+        self._owns_http = (http_client is None) if owns_http is None else owns_http
         self._http = http_client or httpx.Client(timeout=settings.geniffy_timeout_seconds)
 
         if sdk_client is not None:
@@ -128,6 +129,32 @@ class GeniffyClientWrapper:
                 "space": settings.geniffy_project_space,
                 "base_url": settings.resolved_base_url,
             },
+        )
+
+    def for_space(self, space_name: str, *, project_id: str | None = None) -> GeniffyClientWrapper:
+        """Return a non-mutating space-bound wrapper sharing the underlying HTTP pool."""
+        updated = self.settings.model_copy(
+            update={
+                "geniffy_project_space": space_name,
+                "memora_project_id": project_id or self.settings.memora_project_id,
+            }
+        )
+        # Re-validate space name via MemoraSettings validator
+        validated = MemoraSettings.model_validate(
+            {
+                **updated.model_dump(),
+                "geniffy_api_key": updated.geniffy_api_key.get_secret_value(),
+            }
+        )
+        try:
+            scoped_sdk = self._client.space(validated.geniffy_project_space)
+        except Exception as exc:
+            raise map_geniffy_error(exc) from exc
+        return GeniffyClientWrapper(
+            validated,
+            sdk_client=scoped_sdk,
+            http_client=self._http,
+            owns_http=False,
         )
 
     @property
