@@ -29,7 +29,8 @@ Use the **Memora MCP workflow tools** (`memora_*`) as your primary memory interf
 
 ## 3. At the End of Every Session
 
-1. Call `memora_finish_session` with your `session_id` and explicit **DONE**, **NEXT**, and **BROKEN** lists (pass `[]` for any section with no items — never omit a section).
-2. Ensure the handoff gives a fresh coding agent in another tool everything needed to continue without repeating investigation.
-3. Report the `session_id` and whether Geniffy actually persisted the handoff (`persisted: true`).
-4. **Failure honesty:** If Geniffy or the Memora MCP server is unavailable or returns an error, report the failure explicitly. Never claim a finding or handoff was saved if persistence failed.
+1. Update [technicaldocumentation.md](./technicaldocumentation.md) (the project's living architecture bible and implementation tracker) whenever any implementation, configuration, schema, test, or verification result changes.
+2. Call `memora_finish_session` with your `session_id` and explicit **DONE**, **NEXT**, and **BROKEN** lists (pass `[]` for any section with no items — never omit a section).
+3. Ensure the handoff gives a fresh coding agent in another tool everything needed to continue without repeating investigation.
+4. Report the `session_id` and whether Geniffy actually persisted the handoff (`persisted: true`).
+5. **Failure honesty:** If Geniffy or the Memora MCP server is unavailable or returns an error, report the failure explicitly. Never claim a finding or handoff was saved if persistence failed.
