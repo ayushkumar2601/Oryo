@@ -158,8 +158,8 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
         </p>
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-[#7a7fad]/35 bg-surface-2 px-4 py-3 text-xs text-foreground">
-        <ShieldWarning className="mt-0.5 h-4 w-4 shrink-0 text-[#7a7fad]" weight="duotone" />
+      <div className="flex items-start gap-3 rounded-xl border border-[#9cc2e5]/50 bg-surface-2 px-4 py-3 text-xs text-foreground dark:border-[#9cc2e5]/35">
+        <ShieldWarning className="mt-0.5 h-4 w-4 shrink-0 text-[#255d94] dark:text-[#9cc2e5]" weight="duotone" />
         <div>
           <p className="font-medium">Untrusted historical memory notice</p>
           <p className="mt-0.5 text-muted-foreground">
@@ -174,7 +174,7 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TerminalWindow className="h-4 w-4 text-primary" weight="duotone" />
+              <TerminalWindow className="h-4 w-4 text-accent" weight="duotone" />
               Task-specific briefing
             </CardTitle>
             <CardDescription>
@@ -223,7 +223,7 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <MagnifyingGlass className="h-4 w-4 text-primary" weight="duotone" />
+              <MagnifyingGlass className="h-4 w-4 text-accent" weight="duotone" />
               Search & context explorer
             </CardTitle>
             <CardDescription>

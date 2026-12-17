@@ -224,7 +224,7 @@ export function SettingsClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <LockSimple className="h-4 w-4 text-primary" weight="duotone" />
+              <LockSimple className="h-4 w-4 text-accent" weight="duotone" />
               Security architecture
             </CardTitle>
             <CardDescription>Browser-enforced credential & isolation boundaries</CardDescription>

@@ -104,7 +104,7 @@ export function TeamClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Plus className="h-4 w-4 text-primary" />
+              <Plus className="h-4 w-4 text-accent" />
               Add existing developer or teammate identity
             </CardTitle>
             <CardDescription>

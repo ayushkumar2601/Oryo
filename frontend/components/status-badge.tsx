@@ -34,7 +34,7 @@ export function StatusBadge({ value }: { value: string }) {
           variant === "success"
             ? "h-1.5 w-1.5 rounded-full bg-[#27a644]"
             : variant === "accent"
-              ? "h-1.5 w-1.5 rounded-full bg-[#5e6ad2]"
+              ? "h-1.5 w-1.5 rounded-full bg-[#255d94] dark:bg-[#9cc2e5]"
               : variant === "danger"
                 ? "h-1.5 w-1.5 rounded-full bg-rose-500"
                 : variant === "warning"

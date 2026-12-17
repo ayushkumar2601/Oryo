@@ -198,7 +198,7 @@ export function OverviewClient() {
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#5e6ad2]/30 bg-[#5e6ad2]/15 text-[#828fff]">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#9cc2e5]/60 bg-[#9cc2e5]/20 text-[#1d4f80] dark:border-[#9cc2e5]/40 dark:bg-[#9cc2e5]/15 dark:text-[#9cc2e5]">
                   <Cube className="h-3.5 w-3.5" weight="duotone" />
                 </span>
                 <Link
@@ -332,7 +332,7 @@ export function OverviewClient() {
                     </ul>
                   </div>
                   <div className="rounded-lg border border-border bg-surface-2 p-3">
-                    <p className="mb-1.5 font-medium text-[#5e6ad2] dark:text-[#828fff]">Next</p>
+                    <p className="mb-1.5 font-medium text-[#255d94] dark:text-[#9cc2e5]">Next</p>
                     <ul className="space-y-1 text-muted-foreground">
                       {latestHandoff.next.length > 0 ? (
                         latestHandoff.next.map((item, i) => <li key={i}>• {item}</li>)

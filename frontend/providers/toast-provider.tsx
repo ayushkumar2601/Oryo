@@ -60,7 +60,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             ) : item.variant === "error" ? (
               <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" weight="duotone" />
             ) : (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" weight="duotone" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" weight="duotone" />
             )}
             <div className="min-w-0 flex-1">
               <p className="font-medium text-foreground">{item.title}</p>

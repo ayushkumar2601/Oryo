@@ -244,7 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Icon
                 className={cn(
                   "h-4 w-4 shrink-0",
-                  isActive ? "text-primary" : "text-muted-foreground"
+                  isActive ? "text-accent" : "text-muted-foreground"
                 )}
               />
               {!collapsed ? <span>{item.label}</span> : null}

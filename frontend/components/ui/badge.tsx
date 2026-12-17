@@ -9,7 +9,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "border-border bg-surface-2 text-foreground/90",
-        accent: "border-[#5e6ad2]/35 bg-[#5e6ad2]/15 text-[#828fff]",
+        accent: "border-[#9cc2e5]/60 bg-[#9cc2e5]/20 text-[#1d4f80] dark:border-[#9cc2e5]/40 dark:bg-[#9cc2e5]/15 dark:text-[#9cc2e5]",
         success: "border-[#27a644]/35 bg-[#27a644]/15 text-[#27a644] dark:text-[#4ade80]",
         warning: "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300",
         danger: "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300",
