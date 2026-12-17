@@ -1,11 +1,13 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 
-import { getServerSessionToken } from "@/lib/auth/session";
+import { SkyTearLanding } from "@/features/landing/sky-tear-landing";
 
-export default async function HomePage() {
-  const token = await getServerSessionToken();
-  if (token) {
-    redirect("/dashboard");
-  }
-  redirect("/login");
+export const metadata: Metadata = {
+  title: "Oryo — Shared Memory for Coding Agents",
+  description:
+    "Oryo gives Kiro, Antigravity, Gemini CLI, and MCP agents one shared Geniffy project memory with structured DONE/NEXT/BROKEN handoffs.",
+};
+
+export default function HomePage() {
+  return <SkyTearLanding />;
 }
