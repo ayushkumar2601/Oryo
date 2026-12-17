@@ -1,4 +1,4 @@
-# Memora — Phase 4 Security & Project Isolation Audit
+# Oryo — Phase 4 Security & Project Isolation Audit
 
 - **Audit Date:** 2026-12-17
 - **Scope:** FastAPI Backend, PostgreSQL/SQLite RBAC & ORM Layer, Next.js BFF Cookie Proxy, Client Bundles, and Local Stdio MCP Server

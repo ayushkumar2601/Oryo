@@ -1,8 +1,8 @@
-# Memora Agent Operating Protocol
+# Oryo Agent Operating Protocol
 
 All coding agents working in this repository share one Geniffy project memory space (`memora_studio1`, configured via `GENIFFY_PROJECT_SPACE` and `MEMORA_PROJECT_ID`).
 
-Use the **Memora MCP workflow tools** (`memora_*`) as your primary memory interface.
+Use the **Oryo MCP workflow tools** (`memora_*`, retained under legacy compatibility prefix `memora_*`) as your primary memory interface.
 
 ---
 
@@ -33,4 +33,4 @@ Use the **Memora MCP workflow tools** (`memora_*`) as your primary memory interf
 2. Call `memora_finish_session` with your `session_id` and explicit **DONE**, **NEXT**, and **BROKEN** lists (pass `[]` for any section with no items — never omit a section).
 3. Ensure the handoff gives a fresh coding agent in another tool everything needed to continue without repeating investigation.
 4. Report the `session_id` and whether Geniffy actually persisted the handoff (`persisted: true`).
-5. **Failure honesty:** If Geniffy or the Memora MCP server is unavailable or returns an error, report the failure explicitly. Never claim a finding or handoff was saved if persistence failed.
+5. **Failure honesty:** If Geniffy or the Oryo MCP server is unavailable or returns an error, report the failure explicitly. Never claim a finding or handoff was saved if persistence failed.

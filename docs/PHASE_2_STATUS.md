@@ -1,7 +1,9 @@
 # Memora — Phase 2 Status Report (Backend API & Metadata Persistence)
 
+> *Historical Note: Oryo was previously developed under the name Memora. Legacy technical identifiers (`memora`, `memora_mcp`, `memora_*`, `MEMORA_*`) are retained where required for backward compatibility.*
+
 **Date:** 2026-12-17  
-**Project:** Memora — Shared Memory Infrastructure for Coding Agents (Studio1 Buildathon 2026 · PS-05)  
+**Project:** Oryo (fka Memora) — Shared Memory Infrastructure for Coding Agents (Studio1 Buildathon 2026 · PS-05)  
 **Phase:** Phase 2 — FastAPI Backend, PostgreSQL Metadata, Auth & Centralized Memory Service
 
 ---

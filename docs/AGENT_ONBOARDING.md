@@ -1,4 +1,6 @@
-# Coding Agent Onboarding — Memora Shared Memory Protocol
+# Coding Agent Onboarding — Oryo Shared Memory Protocol
+
+> *Compatibility note: Oryo was previously developed under the name Memora. Legacy MCP identifiers (`memora_mcp`, `memora_*`, `memora_studio1`) remain active for compatibility.*
 
 All coding agents (Codex, Claude Code, and future integrations) working in this repository share one Geniffy project space: **`memora_studio1`**.
 

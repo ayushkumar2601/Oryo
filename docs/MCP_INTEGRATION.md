@@ -1,6 +1,6 @@
 # Geniffy MCP Integration Guide (`https://api.geniffy.com/mcp`)
 
-Memora connects coding agents to Geniffy using Geniffy's official remote MCP server.
+Oryo connects coding agents to Geniffy using Geniffy's official remote MCP server alongside the local `memora_mcp` workflow server.
 
 ---
 

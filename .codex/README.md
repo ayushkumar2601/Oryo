@@ -1,6 +1,6 @@
-# Codex — Memora MCP Setup (Phase 1)
+# Codex — Oryo MCP Setup
 
-Codex connects to the local **Memora stdio MCP server** (`memora_mcp`) using TOML configuration and reads `GENIFFY_API_KEY` from the environment.
+Codex connects to the local **Oryo stdio MCP server** (`memora_mcp`, retained for compatibility) using TOML configuration and reads `GENIFFY_API_KEY` from the environment.
 
 ## Setup
 
@@ -15,4 +15,4 @@ Codex connects to the local **Memora stdio MCP server** (`memora_mcp`) using TOM
 
 ## Optional Direct Geniffy MCP Fallback
 
-Direct Geniffy MCP (`https://api.geniffy.com/mcp` with `bearer_token_env_var = "GENIFFY_API_KEY"`) is included commented out in `.codex/config.toml.example`. Prefer Memora's `memora_*` tools for structured findings and `DONE/NEXT/BROKEN` handoffs; there is no tool-name overlap with Geniffy's raw tools.
+Direct Geniffy MCP (`https://api.geniffy.com/mcp` with `bearer_token_env_var = "GENIFFY_API_KEY"`) is included commented out in `.codex/config.toml.example`. Prefer Oryo's `memora_*` tools for structured findings and `DONE/NEXT/BROKEN` handoffs; there is no tool-name overlap with Geniffy's raw tools.

@@ -10,7 +10,7 @@ A self-contained, deterministic Python bug fixture simulating **PostgreSQL conne
 ## 2. Two-Agent Scenario
 
 ### Agent A Task (Codex / Discovery Agent)
-1. Start a Memora session (`memora_start_session`) and check Geniffy briefing/history.
+1. Start an Oryo session (`memora_start_session`) and check Geniffy briefing/history.
 2. Reproduce the bug via `.venv/bin/pytest demo/synthetic_pool_app/test_pool_lifecycle.py -v` and `.venv/bin/python demo/synthetic_pool_app/verify_demo_app.py --mode buggy`.
 3. Investigate why bumping `max_connections=5` and lowering `idle_timeout_seconds=5.0` fails (`verify_demo_app.py --mode larger-pool-dead-end` still fails on the 6th cycle).
 4. Verify the fix (`close_pool_on_shutdown=True` calls `self.pool.close()` during shutdown, releasing connections back to `0` across 10+ cycles).

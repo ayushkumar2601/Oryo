@@ -1,4 +1,4 @@
-# Memora — Phase 3 API Contract & Gap Audit
+# Oryo — Phase 3 API Contract & Gap Audit
 
 - **Audit Date:** 2026-12-17
 - **Backend Entrypoint:** `memora.api.main:app` (`create_app()`)

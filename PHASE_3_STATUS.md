@@ -1,4 +1,4 @@
-# Phase 3 Status — Memora
+# Phase 3 Status — Oryo (formerly Memora)
 
 - **Phase:** Phase 3 (Web Dashboard, Frontend Integration & Product Experience)
 - **Status:** **COMPLETE WITH LIMITATIONS (Frontend Build, Tests & HTTP BFF Verified / Pending Live PostgreSQL & Geniffy Credentials)**

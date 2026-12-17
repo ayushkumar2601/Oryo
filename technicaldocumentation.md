@@ -1,10 +1,11 @@
-# Memora — Technical Documentation & Living Implementation Tracker
+# Oryo — Technical Documentation & Living Implementation Tracker
 
 > **Status:** Living Architecture Bible & Implementation Tracker (Last updated: 2026-12-17)  
-> **Project:** Memora — Shared Memory Infrastructure for Coding Agents (Studio1 Buildathon 2026 · PS-05)  
+> **Project:** Oryo *(previously developed under the name Memora)* — Shared Memory Infrastructure for Coding Agents (Studio1 Buildathon 2026 · PS-05)  
 > **Repository:** `https://github.com/ayushkumar2601/Oryo.git`  
 > **Shared Geniffy Space:** `memora_studio1`  
-> **Sole Persistent Memory Provider:** Geniffy (`geniffy>=0.8.0` Python SDK + `https://api.geniffy.com/mcp`)
+> **Sole Persistent Memory Provider:** Geniffy (`geniffy>=0.8.0` Python SDK + `https://api.geniffy.com/mcp`)  
+> **Compatibility Note:** Legacy technical identifiers (`memora` Python package, `memora_mcp`, `memora_*` MCP tools, `/api/memora/*` BFF proxy, `MEMORA_*` env vars, database schema/migrations) are intentionally retained for backward compatibility.
 
 ---
 
@@ -275,3 +276,4 @@ Verified directly against `https://docs.geniffy.com` and installed `geniffy==0.8
 | 2026-12-17 | Phase 3 | Audited Phase 2 REST contracts (`docs/PHASE_3_API_CONTRACT.md`); added 3 minimal FastAPI endpoints (`GET /audit-events`, `PATCH /members/{member_id}`, `GET /sessions/{id}/handoff`); built `frontend/` (Next.js 16.5.2, React 19, TypeScript strict, Tailwind CSS 4, TanStack Query, HttpOnly cookie BFF + CSRF proxy, all 20 routes); verified frontend (`11` Vitest tests, `tsc`, `eslint`, `next build`), backend (`64 passed, 1 skipped` + `3` demo tests), and live HTTP BFF <-> FastAPI E2E smoke test; documented `docs/PHASE_3_STATUS.md`, `PHASE_3_STATUS.md`, and `phase3.md`. |
 | 2026-12-17 | Docs Sync | Synced Section 2 Implementation Tracker, Section 3 Phase 0–3 architecture diagram, Section 4 package/env summary, and Section 5 `P1-AUD-01` search contract note in `technicaldocumentation.md`. |
 | 2026-12-17 | Phase 4 | Executed full repository audit (`docs/PHASE_4_AUDIT.md`); added Alembic `0002_evaluation_trial_fields` (`session_id`, `outcome`, `memory_retrieved`) + UI support; hardened `demo/synthetic_pool_app/verify_demo_app.py`; implemented fail-closed `scripts/run_phase4_demo.py`; added `tests/test_phase4_security_and_isolation.py` (`68 passed, 1 skipped`); passed frontend build + bundle scan (`BUNDLE_SECRET_SCAN_CLEAN`) + live HTTP E2E (`PHASE4_HTTP_E2E_SMOKE_PASS`); authored `docs/PHASE_4_{EVALUATION,SECURITY_AUDIT,DEMO_GUIDE,VIDEO_SCRIPT,SUBMISSION_CHECKLIST,STATUS}.md`, `PHASE_4_STATUS.md`, `phase4.md`, and updated `README.md`. Live Phase 4 verdict remains `BLOCKED` on missing `.env` / `GENIFFY_API_KEY` and stopped Docker PostgreSQL daemon. |
+| 2026-12-17 | Oryo Rebrand | Completed controlled `Memora -> Oryo` rebrand across UI (`frontend/`), FastAPI `title="Oryo API"`, package/project metadata descriptions, `README.md`, agent instructions, and Phase 4 docs while preserving `memora` imports, `memora_mcp`/`memora_*` MCP tools, DB schema/migrations, `/api/memora/*` proxy, `memora_studio1`, and `MEMORA_*` env compatibility (`docs/ORYO_REBRAND_AUDIT.md`, `docs/ORYO_REBRAND_STATUS.md`). |

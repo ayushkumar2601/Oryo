@@ -1,4 +1,4 @@
-# Memora — Phase 3 Verification & Status Report
+# Oryo — Phase 3 Verification & Status Report
 
 - **Phase:** Phase 3 — Web Dashboard, Frontend Integration & Product Experience
 - **Status / Verdict:** **`COMPLETE WITH LIMITATIONS`**
@@ -10,7 +10,7 @@
 
 ## 1. Phase 3 Objective
 
-Deliver a production-conscious Next.js 16 App Router dashboard for Memora that exposes existing FastAPI + PostgreSQL + Geniffy capabilities without mocking backend responses, exposing Geniffy credentials to the browser, or breaking Phase 0/1 MCP workflows.
+Deliver a production-conscious Next.js 16 App Router dashboard for Oryo that exposes existing FastAPI + PostgreSQL + Geniffy capabilities without mocking backend responses, exposing Geniffy credentials to the browser, or breaking Phase 0/1 MCP workflows.
 
 ## 2. Implemented Frontend Architecture
 

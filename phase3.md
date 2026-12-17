@@ -1,6 +1,6 @@
-# Phase 3 Implementation Summary — Web Dashboard & Backend Integration
+# Phase 3 Implementation Summary — Oryo Web Dashboard & Backend Integration
 
-Phase 3 delivers the production-conscious **Memora Web Dashboard** in [`frontend/`](frontend/README.md) built with **Next.js 16.5.2 (App Router)**, **React 19**, **TypeScript (strict)**, **Tailwind CSS 4**, **TanStack Query**, **React Hook Form + Zod**, and accessible **Radix/shadcn-style primitives**, integrated with the Phase 2 FastAPI backend via an **`HttpOnly` cookie Backend-for-Frontend (BFF)**.
+Phase 3 delivers the production-conscious **Oryo Web Dashboard** in [`frontend/`](frontend/README.md) built with **Next.js 16.5.2 (App Router)**, **React 19**, **TypeScript (strict)**, **Tailwind CSS 4**, **TanStack Query**, **React Hook Form + Zod**, and accessible **Radix/shadcn-style primitives**, integrated with the Phase 2 FastAPI backend (`Oryo API`) via an **`HttpOnly` cookie Backend-for-Frontend (BFF)**.
 
 ---
 

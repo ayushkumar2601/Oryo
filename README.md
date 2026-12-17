@@ -1,35 +1,38 @@
-# Memora — Shared Memory Infrastructure for Coding Agents
+# Oryo — Shared Memory Infrastructure for Coding Agents
 
 **Studio1 Buildathon 2026 · Problem Statement PS-05 (Developer Tools)**  
 **Primary Memory Provider:** [Geniffy](https://docs.geniffy.com) (`geniffy>=0.8.0` Python SDK & Streamable HTTP MCP) · **Shared Project Space:** `memora_studio1`
 
-**Memora** eliminates cross-session and cross-tool amnesia for AI coding agents. When Agent A (e.g., Codex) investigates a bug, hits dead ends, or discovers a verified fix, those findings and canonical `DONE / NEXT / BROKEN` handoffs are stored in a shared **Geniffy** project space (`memora_studio1`). When Agent B (e.g., Claude Code, Cursor, or OpenCode) starts a fresh session on the same repository, Memora retrieves the task briefing and prior failed attempts before coding starts—so teams never pay twice in wasted time, repeated bugs, or redundant tokens.
+**Oryo** eliminates cross-session and cross-tool amnesia for AI coding agents. When Agent A (e.g., Codex) investigates a bug, hits dead ends, or discovers a verified fix, those findings and canonical `DONE / NEXT / BROKEN` handoffs are stored in a shared **Geniffy** project space (`memora_studio1`). When Agent B (e.g., Claude Code, Cursor, or OpenCode) starts a fresh session on the same repository, Oryo retrieves the task briefing and prior failed attempts before coding starts—so teams never pay twice in wasted time, repeated bugs, or redundant tokens.
+
+> **Compatibility Notice:** Oryo was previously developed under the name **Memora**. Legacy technical identifiers (Python package `memora`, stdio MCP server `memora_mcp`, `memora_*` tool names, REST proxy path `/api/memora/*`, database schema/migrations, shared Geniffy space `memora_studio1`, and `MEMORA_*` environment variables) are preserved so existing agent configurations and environments continue working seamlessly.
 
 ---
 
 ## Table of Contents
 
-1. [The Problem & Memora Workflow](#the-problem--memora-workflow)
+1. [The Problem & Oryo Workflow](#the-problem--oryo-workflow)
 2. [Where & How Geniffy Is Used](#where--how-geniffy-is-used)
-3. [System Architecture (Phase 0 – Phase 3)](#system-architecture-phase-0--phase-3)
+3. [System Architecture (Phase 0 – Phase 4)](#system-architecture-phase-0--phase-4)
 4. [Repository Structure](#repository-structure)
-5. [Memora MCP Server & Agent Protocol](#memora-mcp-server--agent-protocol)
+5. [Oryo MCP Server & Agent Protocol](#oryo-mcp-server--agent-protocol)
 6. [Backend REST API (FastAPI + PostgreSQL)](#backend-rest-api-fastapi--postgresql)
 7. [Web Dashboard (`frontend/`)](#web-dashboard-frontend)
 8. [Prerequisites & Local Setup](#prerequisites--local-setup)
 9. [Running the Application](#running-the-application)
 10. [Cross-Agent Bug Demo (`demo/synthetic_pool_app/`)](#cross-agent-bug-demo-demosynthetic_pool_app)
-11. [Security & Trust Boundaries](#security--trust-boundaries)
-12. [Verification & Test Commands](#verification--test-commands)
-13. [Documentation Index](#documentation-index)
+11. [Evaluation Methodology & Limitations](#evaluation-methodology--limitations)
+12. [Security & Trust Boundaries](#security--trust-boundaries)
+13. [Verification & Test Commands](#verification--test-commands)
+14. [Documentation Index](#documentation-index)
 
 ---
 
-## The Problem & Memora Workflow
+## The Problem & Oryo Workflow
 
 - **What breaks today:** Coding tools (`Claude Code`, `Codex`, `Cursor`, `OpenCode`) start every new session blank. Switching developers or switching tools forces the next agent to re-read files, repeat failed debugging approaches, and re-ask resolved questions.
 - **Who it helps:** Small engineering teams, open-source maintainers, and solo builders switching between multiple coding agents across a repository.
-- **How Memora solves it (Save -> Return -> Retrieve -> Continue):**
+- **How Oryo solves it (Save -> Return -> Retrieve -> Continue):**
   1. **Start & Retrieve (`memora_start_session`):** Before touching files, an agent requests a task-specific Geniffy briefing alongside prior failed attempts and outstanding handoffs.
   2. **Search Before Fixing (`memora_search_history`):** The agent checks known dead ends and past successful fixes in the shared space (`memora_studio1`).
   3. **Save Verified Knowledge (`memora_record_finding` / `memora_correct_memory`):** Verified fixes (with test evidence), confirmed dead ends (with failure reasons), and architectural decisions are saved after passing secret detection. Outdated facts are corrected with auditability.
@@ -39,7 +42,7 @@
 
 ## Where & How Geniffy Is Used
 
-**Geniffy is Memora's sole persistent shared-memory provider.** Memora does not build a competing vector database, embedding store, or secondary memory server. Every shared memory read, briefing, search, write, and correction passes through the centralized integration layer:
+**Geniffy is Oryo's sole persistent shared-memory provider.** Oryo does not build a competing vector database, embedding store, or secondary memory server. Every shared memory read, briefing, search, write, and correction passes through the centralized integration layer:
 
 | Component | File | Geniffy Responsibility |
 |---|---|---|
@@ -61,7 +64,7 @@ flowchart TB
   BFF -->|"HttpOnly Cookie -> Authorization: Bearer"| API["FastAPI Backend (10 Routers, 31 Endpoints)"]
   API --> PG["PostgreSQL 16 (SQLAlchemy 2.x + Alembic Metadata)"]
   API --> MemSvc["ApplicationMemoryService.for_space()"]
-  Agents["Coding Agents (Codex, Claude Code, Cursor)"] -->|"stdio JSON-RPC"| MCP["Memora MCP Server (5 memora_* tools)"]
+  Agents["Coding Agents (Codex, Claude Code, Cursor)"] -->|"stdio JSON-RPC"| MCP["Oryo MCP Server (memora-mcp: 5 memora_* tools)"]
   MCP --> WF["MemoraWorkflow (Session / Finding / Handoff)"]
   MemSvc --> GeniffyWrap["GeniffyClientWrapper (X-Geniffy-Space)"]
   WF --> GeniffyWrap
@@ -109,16 +112,16 @@ oryo/
 │   ├── utils/                  # Secret-redacting structured JSON logger
 │   └── workflows/              # Transport-independent agent session/finding/handoff workflows
 ├── tests/                      # Pytest unit, DB/Alembic, FastAPI, RBAC & gated Geniffy integration suite
-├── AGENTS.md / CLAUDE.md       # Mandatory Memora agent operating protocol
+├── AGENTS.md / CLAUDE.md       # Mandatory Oryo agent operating protocol
 ├── docker-compose.yml          # PostgreSQL 16 service definition
 └── technicaldocumentation.md   # Living architecture bible & implementation tracker
 ```
 
 ---
 
-## Memora MCP Server & Agent Protocol
+## Oryo MCP Server & Agent Protocol
 
-Built on the official Python MCP SDK (`mcp==2.3.0`), [`memora-mcp`](src/memora/mcp/server.py) runs locally over `stdio` so Codex and Claude Code share the same workflows and Geniffy space (`memora_studio1`):
+Built on the official Python MCP SDK (`mcp==2.3.0`), [`memora-mcp`](src/memora/mcp/server.py) runs locally over `stdio` so Codex and Claude Code share the same workflows and Geniffy space (`memora_studio1`). *(MCP server name `memora_mcp` and tool prefix `memora_*` are retained for client compatibility.)*
 
 | MCP Tool | Inputs | Purpose |
 |---|---|---|
@@ -138,7 +141,7 @@ Built on the official Python MCP SDK (`mcp==2.3.0`), [`memora-mcp`](src/memora/m
 
 ## Backend REST API (FastAPI + PostgreSQL)
 
-PostgreSQL stores project workspace metadata, RBAC memberships, agents, sessions, attempts, canonical handoffs, observed evaluation runs, and sanitized audit trails. **It never stores Geniffy API keys or replaces Geniffy.**
+PostgreSQL stores Oryo project workspace metadata, RBAC memberships, agents, sessions, attempts, canonical handoffs, observed evaluation runs, and sanitized audit trails. **It never stores Geniffy API keys or replaces Geniffy.**
 
 - `GET /health`, `GET /health/ready` — Liveness + database/Geniffy readiness check.
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` — Argon2id authentication + HS256 JWT issuance.
@@ -192,7 +195,7 @@ Edit `.env` (never commit `.env` — it is gitignored):
 |---|---|---|
 | `GENIFFY_API_KEY` | Space-scoped Geniffy API key (server/MCP only, never browser) | *(set locally)* |
 | `GENIFFY_PROJECT_SPACE` | Shared Geniffy space name for Phase 0/1 CLI & MCP | `memora_studio1` |
-| `MEMORA_PROJECT_ID` | Logical Memora project ID attached to MCP memories | `memora_studio1` |
+| `MEMORA_PROJECT_ID` | Logical Oryo project ID attached to MCP memories | `memora_studio1` |
 | `DATABASE_URL` | PostgreSQL connection string for FastAPI & Alembic | `postgresql+psycopg://memora:memora@localhost:5432/memora` |
 | `MEMORA_AUTH_SECRET` | JWT signing key (required `>= 32` chars in staging/production) | *(generate random secret)* |
 | `MEMORA_CORS_ORIGINS` | Allowed frontend origins | `["http://localhost:3000","http://127.0.0.1:3000"]` |
@@ -235,7 +238,7 @@ To run the local coding-agent stdio MCP server directly:
 
 ## Cross-Agent Bug Demo (`demo/synthetic_pool_app/`)
 
-Memora ships an isolated synthetic bug scenario modeling **PostgreSQL connection pool exhaustion caused by an unclosed shutdown lifecycle** (`demo/synthetic_pool_app/pool_service.py` — see [`demo/synthetic_pool_app/README.md`](demo/synthetic_pool_app/README.md)):
+Oryo ships an isolated synthetic bug scenario modeling **PostgreSQL connection pool exhaustion caused by an unclosed shutdown lifecycle** (`demo/synthetic_pool_app/pool_service.py` — see [`demo/synthetic_pool_app/README.md`](demo/synthetic_pool_app/README.md)):
 
 1. **Verify synthetic bug fixture & deterministic modes locally:**
    ```bash
@@ -248,7 +251,7 @@ Memora ships an isolated synthetic bug scenario modeling **PostgreSQL connection
    ```
 3. **Run live Agent A (`codex`) -> Geniffy -> Fresh Agent B (`claude-code`) orchestration (requires `GENIFFY_API_KEY`):**
    ```bash
-   .venv/bin/python scripts/run_phase4_demo.py --run --api-url http://127.0.0.1:8000 --email demo@memora.local --password DemoPassword123!
+   .venv/bin/python scripts/run_phase4_demo.py --run --api-url http://127.0.0.1:8000 --email demo@oryo.local --password DemoPassword123!
    ```
    > **Honesty note:** Without `GENIFFY_API_KEY`, `run_phase4_demo.py` and `run_demo_workflow.py` fail closed with `[BLOCKED]` (exit code `2`) rather than simulating Geniffy persistence. See [`docs/PHASE_4_DEMO_GUIDE.md`](docs/PHASE_4_DEMO_GUIDE.md).
 
@@ -256,8 +259,8 @@ Memora ships an isolated synthetic bug scenario modeling **PostgreSQL connection
 
 ## Evaluation Methodology & Limitations
 
-- Memora evaluates `memory_mode="off"` vs. `memory_mode="on"` runs on `demo/synthetic_pool_app/` via `POST /api/projects/{project_id}/evaluations`, tracking `session_id`, `outcome`, `memory_retrieved`, `elapsed_seconds`, `steps_count`, and `failed_attempts_count` (migration `0002_evaluation_trial_fields`).
-- **Observed live status:** Offline evaluation persistence, migration tests, and UI paired-comparison rendering pass; **live Memory-OFF vs. Memory-ON Geniffy trials remain `BLOCKED` on missing `GENIFFY_API_KEY` and stopped Docker PostgreSQL** ([`docs/PHASE_4_EVALUATION.md`](docs/PHASE_4_EVALUATION.md)). Memora never fabricates performance numbers.
+- Oryo evaluates `memory_mode="off"` vs. `memory_mode="on"` runs on `demo/synthetic_pool_app/` via `POST /api/projects/{project_id}/evaluations`, tracking `session_id`, `outcome`, `memory_retrieved`, `elapsed_seconds`, `steps_count`, and `failed_attempts_count` (migration `0002_evaluation_trial_fields`).
+- **Observed live status:** Offline evaluation persistence, migration tests, and UI paired-comparison rendering pass; **live Memory-OFF vs. Memory-ON Geniffy trials remain `BLOCKED` on missing `GENIFFY_API_KEY` and stopped Docker PostgreSQL** ([`docs/PHASE_4_EVALUATION.md`](docs/PHASE_4_EVALUATION.md)). Oryo never fabricates performance numbers.
 
 ---
 
@@ -325,3 +328,4 @@ npm run build
 - [`frontend/README.md`](frontend/README.md) — Frontend setup & BFF security details
 - [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md) — Account setup, space-scoped teammate keys & Skills Review
 - [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) · [`docs/AGENT_ONBOARDING.md`](docs/AGENT_ONBOARDING.md) — MCP transport & agent protocol
+- [`docs/ORYO_REBRAND_AUDIT.md`](docs/ORYO_REBRAND_AUDIT.md) · [`docs/ORYO_REBRAND_STATUS.md`](docs/ORYO_REBRAND_STATUS.md) — `Memora -> Oryo` rebranding audit & compatibility report

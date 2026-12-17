@@ -1,6 +1,6 @@
-# Memora — Phase 4 Repeatable Demo Guide
+# Oryo — Phase 4 Repeatable Demo Guide
 
-This guide walks through reproducing the complete **Agent A -> Save -> End Session -> Fresh Agent B -> Retrieve -> Avoid Dead End -> Inspect Dashboard** demonstration cleanly and safely.
+This guide walks through reproducing the complete **Agent A -> Save -> End Session -> Fresh Agent B -> Retrieve -> Avoid Dead End -> Inspect Dashboard** demonstration for **Oryo** cleanly and safely.
 
 ---
 
@@ -70,7 +70,7 @@ Verify all preflight checks before running the live demo:
 .venv/bin/python scripts/run_phase4_demo.py \
   --run \
   --api-url http://127.0.0.1:8000 \
-  --email demo@memora.local \
+  --email demo@oryo.local \
   --password DemoPassword123! \
   --wait-seconds 10
 ```
@@ -83,7 +83,7 @@ This creates a unique `PHASE4_<HEX>` tag, executes Agent A (`codex`), records th
    > Call `memora_start_session` for task `Fix SyntheticAppLifecycle PoolExhaustedError across restarts` on project `memora_studio1`. Inspect `demo/synthetic_pool_app/pool_service.py`, run `demo/synthetic_pool_app/verify_demo_app.py --mode larger-pool-dead-end` and `--mode fixed`, record the failed approach (`failed_attempt`) and verified fix (`successful_fix`) via `memora_record_finding`, and end with `memora_finish_session`.
 2. **Close Agent A completely** (exit session/terminal). Wait ~10–30 seconds for Geniffy source learning.
 3. **Agent B (Fresh Claude Code session):** Start `claude` in a brand-new terminal **without mentioning the pool fix or `max_connections`**. Prompt:
-   > Start a Memora session (`memora_start_session`) for task `Fix SyntheticAppLifecycle PoolExhaustedError across restarts` on project `memora_studio1`, call `memora_search_history` for `PoolExhaustedError`, summarize what previous failed approach you retrieved, verify `demo/synthetic_pool_app/test_pool_lifecycle.py` passes, record your confirmation, and finish with `memora_finish_session`.
+   > Start an Oryo session (`memora_start_session`) for task `Fix SyntheticAppLifecycle PoolExhaustedError across restarts` on project `memora_studio1`, call `memora_search_history` for `PoolExhaustedError`, summarize what previous failed approach you retrieved, verify `demo/synthetic_pool_app/test_pool_lifecycle.py` passes, record your confirmation, and finish with `memora_finish_session`.
 
 ---
 

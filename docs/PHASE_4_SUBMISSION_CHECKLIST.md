@@ -1,4 +1,4 @@
-# Memora — Studio1 Buildathon 2026 Submission Checklist
+# Oryo — Studio1 Buildathon 2026 Submission Checklist
 
 > **Honesty Rule:** Every placeholder marked `[USER TO FILL]` requires actual user input or live execution before submission. Never fabricate video links, deployments, or form submission confirmations.
 
@@ -6,7 +6,7 @@
 
 ## 1. Submission Metadata
 
-- **Project Name:** Memora
+- **Project Name:** Oryo *(previously developed under the name Memora; legacy `memora_*` compatibility identifiers preserved)*
 - **Problem Statement:** PS-05 — Shared Memory for Coding Agents (Path 2: Shared Memory Across Coding Agents)
 - **GitHub Repository URL:** `https://github.com/ayushkumar2601/Oryo.git`
 - **Primary Memory Provider:** Geniffy (`geniffy>=0.8.0`, space `memora_studio1`)
@@ -35,4 +35,4 @@
 
 ## 3. Ready-to-Review Project Description (Copyable Summary)
 
-> **Memora (PS-05: Shared Memory for Coding Agents)** gives AI coding tools (`Codex`, `Claude Code`, `Cursor`) one shared **Geniffy** project space (`memora_studio1`) so findings, failed debugging approaches, architectural decisions, and canonical `DONE / NEXT / BROKEN` handoffs persist across tools and sessions. It pairs a 5-tool local stdio MCP server (`memora-mcp`), a FastAPI + PostgreSQL metadata and RBAC API, and a Next.js 16 observability dashboard (Memory Explorer with untrusted-memory notice and audited corrections, Session/Attempt logs, Handoffs, Agent registry, and Memory-OFF vs. Memory-ON Evaluations).
+> **Oryo (PS-05: Shared Memory for Coding Agents)** gives AI coding tools (`Codex`, `Claude Code`, `Cursor`) one shared **Geniffy** project space (`memora_studio1`) so findings, failed debugging approaches, architectural decisions, and canonical `DONE / NEXT / BROKEN` handoffs persist across tools and sessions. It pairs a compatibility stdio MCP server (`memora-mcp`, exposing `memora_*` tools), a FastAPI + PostgreSQL metadata and RBAC API (`Oryo API`), and a Next.js 16 observability dashboard (Memory Explorer with untrusted-memory notice and audited corrections, Session/Attempt logs, Handoffs, Agent registry, and Memory-OFF vs. Memory-ON Evaluations).

@@ -1,4 +1,4 @@
-# Phase 4 Status — Memora
+# Phase 4 Status — Oryo (formerly Memora)
 
 - **Phase:** Phase 4 (Demo Hardening, End-to-End Validation & Buildathon Submission)
 - **Status:** **`BLOCKED`** *(Offline code, security/isolation, frontend, and BFF HTTP smoke tests pass; live PostgreSQL, live Geniffy `GENIFFY_API_KEY`, live Agent A -> Agent B execution, evaluation trials, video, and feedback form require user action)*

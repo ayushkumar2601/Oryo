@@ -1,4 +1,4 @@
-# Memora — Phase 4 Final Verification & Status Report
+# Oryo — Phase 4 Final Verification & Status Report
 
 - **Phase:** Phase 4 — Demo Hardening, End-to-End Validation & Buildathon Submission
 - **Date:** 2026-12-17
@@ -8,7 +8,7 @@
 
 ## 1. Phase 4 Objective
 
-Prove empirically that Memora delivers persistent shared project memory across independent coding-agent sessions (**Agent A -> Save Knowledge -> End Session -> Fresh Agent B -> Retrieve Knowledge -> Change Behavior -> Record Outcome**) alongside live PostgreSQL persistence, honest Memory-OFF vs. Memory-ON evaluation metrics, verified project isolation, and complete buildathon deliverables.
+Prove empirically that Oryo delivers persistent shared project memory across independent coding-agent sessions (**Agent A -> Save Knowledge -> End Session -> Fresh Agent B -> Retrieve Knowledge -> Change Behavior -> Record Outcome**) alongside live PostgreSQL persistence, honest Memory-OFF vs. Memory-ON evaluation metrics, verified project isolation, and complete buildathon deliverables.
 
 ## 2. Repository Audit Results
 

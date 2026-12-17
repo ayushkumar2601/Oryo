@@ -1,4 +1,4 @@
-# Geniffy Setup Guide — Memora (`memora_studio1`)
+# Geniffy Setup Guide — Oryo (`memora_studio1`)
 
 This guide follows Geniffy's official documentation ([docs.geniffy.com](https://docs.geniffy.com), [Skills for a team](https://docs.geniffy.com/recall/teams), [Keys and spaces](https://docs.geniffy.com/keys-and-spaces), [Review](https://docs.geniffy.com/recall/review)).
 
@@ -13,7 +13,7 @@ This guide follows Geniffy's official documentation ([docs.geniffy.com](https://
 
 In Geniffy, a **space** is isolated from your personal memory and from every other space. A space is created automatically the first time data is written to it (or when a scoped key is minted for it).
 
-- Space identifier used by Memora: `memora_studio1`
+- Space identifier used by Oryo: `memora_studio1`
 - Valid space names: 1–128 characters (`A-Z`, `a-z`, `0-9`, `.`, `_`, `-`, `@`, `+`), starting with a letter, digit, or `+`.
 
 ## 3. Create Teammate / Agent-Scoped Keys

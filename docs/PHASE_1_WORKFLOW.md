@@ -1,6 +1,8 @@
-# Memora Phase 1 — Core Agent Workflow
+# Oryo Phase 1 — Core Agent Workflow
 
-Phase 1 builds the shared-memory engineering workflow and local **Memora stdio MCP server** (`memora_mcp`) on top of the Phase 0 Geniffy integration layer.
+> *Historical note: Oryo was previously developed under the name Memora; MCP identifiers (`memora_mcp`, `memora_*`) are retained for compatibility.*
+
+Phase 1 builds the shared-memory engineering workflow and local **stdio MCP server** (`memora_mcp`) on top of the Phase 0 Geniffy integration layer.
 
 ---
 

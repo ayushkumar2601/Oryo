@@ -1,4 +1,4 @@
-# Claude Code Project Instructions — Memora
+# Claude Code Project Instructions — Oryo
 
 Follow the mandatory shared-memory workflow defined in [AGENTS.md](./AGENTS.md):
 

@@ -1,6 +1,6 @@
-# Phase 4 Implementation Summary — Demo Hardening & Submission Preparation
+# Phase 4 Implementation Summary — Oryo Demo Hardening & Submission Preparation
 
-Phase 4 prepares Memora for repeatable Buildathon validation and submission while maintaining strict verification honesty across external dependencies.
+Phase 4 prepares **Oryo** *(previously developed under the name Memora; legacy `memora_*` technical identifiers retained for compatibility)* for repeatable Buildathon validation and submission while maintaining strict verification honesty across external dependencies.
 
 ---
 

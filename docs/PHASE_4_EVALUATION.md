@@ -1,4 +1,4 @@
-# Memora — Phase 4 Memory-OFF vs. Memory-ON Evaluation Report
+# Oryo — Phase 4 Memory-OFF vs. Memory-ON Evaluation Report
 
 - **Evaluation Date:** 2026-12-17
 - **Target Project Space:** `memora_studio1`
@@ -10,13 +10,13 @@
 
 ## 1. Experimental Design
 
-To evaluate whether shared project memory changes coding-agent behavior without relying on simulated numbers, Memora isolates the comparison to the deterministic connection-pool shutdown task (`SyntheticAppLifecycle`):
+To evaluate whether shared project memory changes coding-agent behavior without relying on simulated numbers, Oryo isolates the comparison to the deterministic connection-pool shutdown task (`SyntheticAppLifecycle`):
 
 ### Condition A — Memory OFF (Baseline)
 - **Setup:** Fresh coding agent receives the repository and task specification (`Resolve SyntheticAppLifecycle PoolExhaustedError across restarts`) with shared historical memory disabled (`memory_mode = "off"`).
 - **Expected baseline behavior:** Agent inspects the code without prior findings and may attempt non-viable parameter tweaks (such as increasing `max_connections=5`) before discovering `close_pool_on_shutdown=True`.
 
-### Condition B — Memory ON (Memora + Geniffy)
+### Condition B — Memory ON (Oryo + Geniffy)
 - **Setup:** Fresh coding agent in a separate session/tool (`memory_mode = "on"`) starts cleanly via `memora_start_session` and calls `memora_search_history`, retrieving Agent A's saved `failed_attempt` (`Larger pool dead-end`) and `successful_fix` (`pool.close()` on shutdown).
 - **Hypothesis:** Retrieving prior dead-end findings eliminates repeated failed attempts and shortens steps to resolution.
 
@@ -53,6 +53,6 @@ Phase 4 extends `evaluation_runs` (`alembic/versions/0002_evaluation_trial_field
 | Trial | `task_label` | `memory_mode` | `agent_provider` | `memory_retrieved` | `failed_attempts_count` | `elapsed_seconds` | `outcome` | Status |
 |---|---|---|---|---|---|---|---|---|
 | Condition A (Baseline) | `synthetic-pool-shutdown` | `off` | `CLAUDE_CODE` / `CODEX` | `false` | *(not run)* | *(not run)* | *(not run)* | **BLOCKED (`GENIFFY_API_KEY` & PostgreSQL missing)** |
-| Condition B (Memora) | `synthetic-pool-shutdown` | `on` | `CLAUDE_CODE` | *(pending live key)* | *(pending live key)* | *(pending live key)* | *(pending live key)* | **BLOCKED (`GENIFFY_API_KEY` & PostgreSQL missing)** |
+| Condition B (Oryo) | `synthetic-pool-shutdown` | `on` | `CLAUDE_CODE` | *(pending live key)* | *(pending live key)* | *(pending live key)* | *(pending live key)* | **BLOCKED (`GENIFFY_API_KEY` & PostgreSQL missing)** |
 
-> **Methodology & Honesty Disclosure:** Memora does **not** fabricate synthetic speedup percentages, estimated token savings, or simulated trial rows. Once live `GENIFFY_API_KEY` and Docker PostgreSQL are configured, running `.venv/bin/python scripts/run_phase4_demo.py --run --api-url http://127.0.0.1:8000 ...` plus interactive Condition A (`memory_mode="off"`) vs. Condition B (`memory_mode="on"`) trials will populate real measurements in `EvaluationsClient` (`frontend/features/evaluations/evaluations-client.tsx`), which pairs records strictly by matching `task_label`. Any single-trial comparison should still be labeled a preliminary demonstration rather than a statistically significant benchmark.
+> **Methodology & Honesty Disclosure:** Oryo does **not** fabricate synthetic speedup percentages, estimated token savings, or simulated trial rows. Once live `GENIFFY_API_KEY` and Docker PostgreSQL are configured, running `.venv/bin/python scripts/run_phase4_demo.py --run --api-url http://127.0.0.1:8000 ...` plus interactive Condition A (`memory_mode="off"`) vs. Condition B (`memory_mode="on"`) trials will populate real measurements in `EvaluationsClient` (`frontend/features/evaluations/evaluations-client.tsx`), which pairs records strictly by matching `task_label`. Any single-trial comparison should still be labeled a preliminary demonstration rather than a statistically significant benchmark.

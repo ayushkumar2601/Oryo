@@ -1,6 +1,6 @@
-# Claude Code — Memora MCP Setup (Phase 1)
+# Claude Code — Oryo MCP Setup
 
-Memora runs as a local **stdio MCP server** (`memora_mcp`) wrapping Geniffy (`memora_studio1`) and exposing the five workflow tools (`memora_start_session`, `memora_search_history`, `memora_record_finding`, `memora_correct_memory`, `memora_finish_session`).
+Oryo runs as a local **stdio MCP server** (`memora_mcp`, retained for compatibility) wrapping Geniffy (`memora_studio1`) and exposing the five workflow tools (`memora_start_session`, `memora_search_history`, `memora_record_finding`, `memora_correct_memory`, `memora_finish_session`).
 
 ## Setup (Project-Scoped)
 
@@ -19,4 +19,4 @@ Memora runs as a local **stdio MCP server** (`memora_mcp`) wrapping Geniffy (`me
 
 ## Optional Direct Geniffy MCP Fallback
 
-If you also want Geniffy's raw MCP tools (`briefing`, `search`, `remember`, `correct`) as an optional fallback, add `geniffy` pointing to `https://api.geniffy.com/mcp` with `Authorization: Bearer ${GENIFFY_API_KEY}`. Memora's tools are all prefixed `memora_*`, so there are no tool-name collisions; prefer `memora_*` during normal development so sessions, categories, and `DONE/NEXT/BROKEN` handoffs remain structured.
+If you also want Geniffy's raw MCP tools (`briefing`, `search`, `remember`, `correct`) as an optional fallback, add `geniffy` pointing to `https://api.geniffy.com/mcp` with `Authorization: Bearer ${GENIFFY_API_KEY}`. Oryo's compatibility tools are all prefixed `memora_*`, so there are no tool-name collisions; prefer `memora_*` during normal development so sessions, categories, and `DONE/NEXT/BROKEN` handoffs remain structured.
