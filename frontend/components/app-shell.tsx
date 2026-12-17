@@ -150,9 +150,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center justify-between px-3.5">
-        <Link href="/dashboard" className="flex items-center gap-2.5 font-medium tracking-tight">
-          <OryoLogo size={28} className="border-border bg-card" />
-          {!collapsed ? <span className="text-[15px] text-foreground">Oryo</span> : null}
+        <Link href="/dashboard" className="flex items-center gap-2.5 text-[16px] font-medium tracking-tight">
+          <OryoLogo size={24} />
+          {!collapsed ? <span className="text-foreground">Oryo</span> : null}
         </Link>
         <Button
           type="button"

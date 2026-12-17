@@ -91,9 +91,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <Card className="w-full max-w-[440px] rounded-2xl border-[#dce4ee] bg-white text-[#071929] shadow-[0_24px_60px_-15px_rgba(7,25,41,0.24)]">
       <CardHeader className="space-y-2 pb-5">
-        <div className="flex items-center gap-2.5">
-          <OryoLogo size={32} className="border-[#d5dfeb] bg-[#071929]" />
-          <span className="text-base font-medium tracking-tight text-[#071929]">Oryo</span>
+        <div className="flex items-center gap-2.5 text-[20px] font-medium tracking-tight text-[#071929]">
+          <OryoLogo size={30} />
+          <span>Oryo</span>
         </div>
         <CardTitle className="pt-1 text-xl font-semibold tracking-tight text-[#071929]">
           {mode === "register" ? "Create Oryo account" : "Sign in to Oryo"}
