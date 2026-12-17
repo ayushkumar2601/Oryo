@@ -31,6 +31,7 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://oryo.kumarayush.tech"),
   title: {
     default: "Oryo — Shared Memory Control Plane",
     template: "%s | Oryo",
@@ -41,10 +42,27 @@ export const metadata: Metadata = {
     icon: "/logo-oryo.png",
   },
   openGraph: {
-    title: "Oryo — Shared Memory Control Plane",
+    title: "Oryo — Shared Memory for Coding Agents",
     description:
-      "Shared persistent project memory, attempt history, and handoff observability for AI coding agents.",
+      "Shared persistent project memory, attempt history, and DONE/NEXT/BROKEN handoffs across coding agents.",
+    url: "/",
+    siteName: "Oryo",
     type: "website",
+    images: [
+      {
+        url: "/og-landing.jpg",
+        width: 1600,
+        height: 874,
+        alt: "Oryo — Shared Memory for Coding Agents",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Oryo — Shared Memory for Coding Agents",
+    description:
+      "Shared persistent project memory, attempt history, and DONE/NEXT/BROKEN handoffs across coding agents.",
+    images: ["/og-landing.jpg"],
   },
 };
 
