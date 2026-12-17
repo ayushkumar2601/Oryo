@@ -27,5 +27,22 @@ const STATUS_VARIANTS: Record<string, BadgeProps["variant"]> = {
 export function StatusBadge({ value }: { value: string }) {
   const normalized = value.toLowerCase();
   const variant = STATUS_VARIANTS[normalized] ?? "default";
-  return <Badge variant={variant}>{value}</Badge>;
+  return (
+    <Badge variant={variant}>
+      <span
+        className={
+          variant === "success"
+            ? "h-1.5 w-1.5 rounded-full bg-[#27a644]"
+            : variant === "accent"
+              ? "h-1.5 w-1.5 rounded-full bg-[#5e6ad2]"
+              : variant === "danger"
+                ? "h-1.5 w-1.5 rounded-full bg-rose-500"
+                : variant === "warning"
+                  ? "h-1.5 w-1.5 rounded-full bg-amber-500"
+                  : "h-1.5 w-1.5 rounded-full bg-muted-foreground"
+        }
+      />
+      {value}
+    </Badge>
+  );
 }

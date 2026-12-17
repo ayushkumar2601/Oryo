@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { ErrorBanner } from "@/components/error-banner";
+import { OryoLogo } from "@/components/oryo-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -85,18 +86,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded border border-border bg-primary font-mono text-xs text-primary-foreground">
-            O
-          </span>
-          <span className="text-sm font-semibold">Oryo</span>
+    <Card className="w-full max-w-lg border-border bg-card">
+      <CardHeader className="space-y-2 pb-5">
+        <div className="flex items-center gap-2.5">
+          <OryoLogo size={32} />
+          <span className="text-base font-medium tracking-tight">Oryo</span>
         </div>
-        <CardTitle className="mt-2">
+        <CardTitle className="pt-1 text-xl font-semibold tracking-tight">
           {mode === "register" ? "Create Oryo account" : "Sign in to Oryo"}
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-sm text-muted-foreground">
           {mode === "register"
             ? "Sessions are stored in an HttpOnly cookie on the server."
             : "Access project memory briefings, sessions, and handoffs."}

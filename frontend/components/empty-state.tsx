@@ -1,8 +1,7 @@
 import * as React from "react";
-import type { LucideIcon } from "lucide-react";
 
 interface EmptyStateProps {
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
   action?: React.ReactNode;
@@ -10,13 +9,13 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border bg-card/50 px-6 py-10 text-center">
-      <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
-        <Icon className="h-4 w-4" />
+    <div className="linear-panel flex flex-col items-center justify-center rounded-xl border border-dashed border-border-strong bg-surface-2/40 px-8 py-14 text-center">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-primary">
+        <Icon className="h-5 w-5" />
       </div>
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      <p className="mt-1 max-w-md text-xs text-muted-foreground">{description}</p>
-      {action ? <div className="mt-4">{action}</div> : null}
+      <p className="text-base font-medium tracking-tight text-foreground">{title}</p>
+      <p className="mt-1.5 max-w-md text-sm text-muted-foreground">{description}</p>
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
