@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AuthForm } from "@/features/auth/auth-form";
+import { AuthPageShell } from "@/features/auth/auth-page-shell";
 import { getServerSessionToken } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -14,8 +15,8 @@ export default async function RegisterPage() {
     redirect("/dashboard");
   }
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+    <AuthPageShell>
       <AuthForm mode="register" />
-    </main>
+    </AuthPageShell>
   );
 }

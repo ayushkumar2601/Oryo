@@ -85,17 +85,20 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     }
   }
 
+  const lightFieldClass =
+    "border-[#d5dfeb] bg-white text-[#071929] placeholder:text-[#64748b] focus-visible:border-[#79a7d4] focus-visible:ring-[#9cc2e5]/60";
+
   return (
-    <Card className="w-full max-w-lg border-border bg-card">
+    <Card className="w-full max-w-[440px] rounded-2xl border-[#dce4ee] bg-white text-[#071929] shadow-[0_24px_60px_-15px_rgba(7,25,41,0.24)]">
       <CardHeader className="space-y-2 pb-5">
         <div className="flex items-center gap-2.5">
-          <OryoLogo size={32} />
-          <span className="text-base font-medium tracking-tight">Oryo</span>
+          <OryoLogo size={32} className="border-[#d5dfeb] bg-[#071929]" />
+          <span className="text-base font-medium tracking-tight text-[#071929]">Oryo</span>
         </div>
-        <CardTitle className="pt-1 text-xl font-semibold tracking-tight">
+        <CardTitle className="pt-1 text-xl font-semibold tracking-tight text-[#071929]">
           {mode === "register" ? "Create Oryo account" : "Sign in to Oryo"}
         </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground">
+        <CardDescription className="text-sm text-[#526071]">
           {mode === "register"
             ? "Sessions are stored in an HttpOnly cookie on the server."
             : "Access project memory briefings, sessions, and handoffs."}
@@ -112,12 +115,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
           {mode === "register" ? (
             <div className="space-y-1.5">
-              <Label htmlFor="display_name">Display name</Label>
+              <Label htmlFor="display_name" className="text-[#0f172a]">
+                Display name
+              </Label>
               <Input
                 id="display_name"
                 type="text"
                 autoComplete="name"
                 placeholder="Ayush Kumar"
+                className={lightFieldClass}
                 {...form.register("display_name")}
               />
               {form.formState.errors.display_name ? (
@@ -129,12 +135,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           ) : null}
 
           <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-[#0f172a]">
+              Email
+            </Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
               placeholder="developer@example.com"
+              className={lightFieldClass}
               {...form.register("email")}
             />
             {form.formState.errors.email ? (
@@ -143,12 +152,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password" className="text-[#0f172a]">
+              Password
+            </Label>
             <Input
               id="password"
               type="password"
               autoComplete={mode === "register" ? "new-password" : "current-password"}
               placeholder={mode === "register" ? "Minimum 8 characters" : "Enter password"}
+              className={lightFieldClass}
               {...form.register("password")}
             />
             {form.formState.errors.password ? (
@@ -166,18 +178,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 : "Sign in"}
           </Button>
 
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="text-center text-xs text-[#526071]">
             {mode === "register" ? (
               <>
                 Already registered?{" "}
-                <Link href="/login" className="font-medium text-foreground hover:underline">
+                <Link href="/login" className="font-medium text-[#1d4f80] hover:underline">
                   Sign in
                 </Link>
               </>
             ) : (
               <>
                 Need an account?{" "}
-                <Link href="/register" className="font-medium text-foreground hover:underline">
+                <Link href="/register" className="font-medium text-[#1d4f80] hover:underline">
                   Register
                 </Link>
               </>
