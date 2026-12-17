@@ -4,10 +4,19 @@ from __future__ import annotations
 
 import uuid
 
+from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from memora.db.models import AgentProvider, EvaluationRun, MemoryMode, Project, User
+from memora.db.models import (
+    AgentProvider,
+    AttemptOutcome,
+    EvaluationRun,
+    MemoryMode,
+    Project,
+    User,
+)
+from memora.db.models import Session as SessionModel
 from memora.services.audit import record_audit_event
 
 
@@ -19,6 +28,9 @@ def create_evaluation_run(
     task_label: str,
     memory_mode: MemoryMode,
     agent_provider: AgentProvider,
+    session_id: uuid.UUID | None = None,
+    outcome: AttemptOutcome | None = None,
+    memory_retrieved: bool | None = None,
     elapsed_seconds: float | None = None,
     steps_count: int | None = None,
     failed_attempts_count: int | None = None,
@@ -27,11 +39,22 @@ def create_evaluation_run(
     methodology_notes: str = "",
 ) -> EvaluationRun:
     """Persist an observed memory-off vs. memory-on evaluation run."""
+    if session_id is not None:
+        sess = db.get(SessionModel, session_id)
+        if sess is None or sess.project_id != project.id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Session not found in this project.",
+            )
+
     run = EvaluationRun(
         project_id=project.id,
+        session_id=session_id,
         task_label=task_label.strip(),
         memory_mode=memory_mode.value,
         agent_provider=agent_provider.value,
+        outcome=outcome.value if outcome else None,
+        memory_retrieved=memory_retrieved,
         elapsed_seconds=elapsed_seconds,
         steps_count=steps_count,
         failed_attempts_count=failed_attempts_count,

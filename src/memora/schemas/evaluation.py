@@ -7,7 +7,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from memora.db.models import AgentProvider, MemoryMode
+from memora.db.models import AgentProvider, AttemptOutcome, MemoryMode
 
 
 class EvaluationCreateRequest(BaseModel):
@@ -15,9 +15,12 @@ class EvaluationCreateRequest(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
+    session_id: uuid.UUID | None = None
     task_label: str = Field(..., min_length=3, max_length=240)
     memory_mode: MemoryMode
     agent_provider: AgentProvider
+    outcome: AttemptOutcome | None = None
+    memory_retrieved: bool | None = None
     elapsed_seconds: float | None = Field(default=None, ge=0.0)
     steps_count: int | None = Field(default=None, ge=0)
     failed_attempts_count: int | None = Field(default=None, ge=0)
@@ -33,9 +36,12 @@ class EvaluationResponse(BaseModel):
 
     id: uuid.UUID
     project_id: uuid.UUID
+    session_id: uuid.UUID | None
     task_label: str
     memory_mode: str
     agent_provider: str
+    outcome: str | None
+    memory_retrieved: bool | None
     elapsed_seconds: float | None
     steps_count: int | None
     failed_attempts_count: int | None
