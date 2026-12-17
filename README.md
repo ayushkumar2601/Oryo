@@ -75,11 +75,11 @@ flowchart TB
 
 | Phase | Scope | Current Status | Details |
 |---|---|---|---|
-| **Phase 0** | Geniffy SDK wrapper, config, logging, briefing/memory ops, MCP probe | Code complete / Blocked on live `GENIFFY_API_KEY` | [`phase0.md`](phase0.md) · [`PHASE_0_STATUS.md`](PHASE_0_STATUS.md) |
-| **Phase 1** | `MemoraWorkflow`, local `memora-mcp` stdio server, agent protocols, synthetic demo | Complete with limitations (Audit `P1-AUD-01`..`04` fixed) | [`phase1.md`](phase1.md) · [`PHASE_1_STATUS.md`](PHASE_1_STATUS.md) |
-| **Phase 2** | FastAPI REST API, PostgreSQL ORM models, Alembic migrations, Argon2 + JWT RBAC | Code complete / Pending live PostgreSQL & Geniffy | [`phase2.md`](phase2.md) · [`PHASE_2_STATUS.md`](PHASE_2_STATUS.md) |
-| **Phase 3** | Next.js 16 + React 19 + Tailwind 4 Dashboard, HttpOnly Cookie BFF, 3 API additions | Complete with limitations (Built & HTTP E2E verified on SQLite) | [`phase3.md`](phase3.md) · [`PHASE_3_STATUS.md`](PHASE_3_STATUS.md) |
-| **Phase 4** | Demo hardening, evaluation trial fields (`0002`), security/isolation tests, demo & submission docs | **BLOCKED on live `GENIFFY_API_KEY` & Docker Postgres** (offline checks pass) | [`phase4.md`](phase4.md) · [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) |
+| **Phase 0** | Geniffy SDK wrapper, config, logging, briefing/memory ops, MCP probe | Code complete / Blocked on live `GENIFFY_API_KEY` | [`docs/phase0.md`](docs/phase0.md) · [`docs/PHASE_0_STATUS.md`](docs/PHASE_0_STATUS.md) |
+| **Phase 1** | `MemoraWorkflow`, local `memora-mcp` stdio server, agent protocols, synthetic demo | Complete with limitations (Audit `P1-AUD-01`..`04` fixed) | [`docs/phase1.md`](docs/phase1.md) · [`docs/PHASE_1_STATUS.md`](docs/PHASE_1_STATUS.md) |
+| **Phase 2** | FastAPI REST API, PostgreSQL ORM models, Alembic migrations, Argon2 + JWT RBAC | Code complete / Pending live PostgreSQL & Geniffy | [`docs/phase2.md`](docs/phase2.md) · [`docs/PHASE_2_STATUS.md`](docs/PHASE_2_STATUS.md) |
+| **Phase 3** | Next.js 16 + React 19 + Tailwind 4 Dashboard, HttpOnly Cookie BFF, 3 API additions | Complete with limitations (Built & HTTP E2E verified on SQLite) | [`docs/phase3.md`](docs/phase3.md) · [`docs/PHASE_3_STATUS.md`](docs/PHASE_3_STATUS.md) |
+| **Phase 4** | Demo hardening, evaluation trial fields (`0002`), security/isolation tests, demo & submission docs | **BLOCKED on live `GENIFFY_API_KEY` & Docker Postgres** (offline checks pass) | [`docs/phase4.md`](docs/phase4.md) · [`docs/PHASE_4_STATUS.md`](docs/PHASE_4_STATUS.md) |
 
 ---
 
@@ -318,11 +318,11 @@ npm run build
 ## Documentation Index
 
 - [`technicaldocumentation.md`](technicaldocumentation.md) — Living architecture bible & implementation tracker
-- [`phase0.md`](phase0.md) · [`PHASE_0_STATUS.md`](PHASE_0_STATUS.md) · [`docs/PHASE_0_VERIFICATION.md`](docs/PHASE_0_VERIFICATION.md) — Phase 0 foundation
-- [`phase1.md`](phase1.md) · [`PHASE_1_STATUS.md`](PHASE_1_STATUS.md) · [`docs/PHASE_1_STATUS.md`](docs/PHASE_1_STATUS.md) · [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md) — Phase 1 MCP workflow & audit
-- [`phase2.md`](phase2.md) · [`PHASE_2_STATUS.md`](PHASE_2_STATUS.md) · [`docs/PHASE_2_STATUS.md`](docs/PHASE_2_STATUS.md) — Phase 2 FastAPI + PostgreSQL backend
-- [`phase3.md`](phase3.md) · [`PHASE_3_STATUS.md`](PHASE_3_STATUS.md) · [`docs/PHASE_3_STATUS.md`](docs/PHASE_3_STATUS.md) · [`docs/PHASE_3_API_CONTRACT.md`](docs/PHASE_3_API_CONTRACT.md) — Phase 3 Next.js web dashboard
-- [`phase4.md`](phase4.md) · [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) · [`docs/PHASE_4_STATUS.md`](docs/PHASE_4_STATUS.md) — Phase 4 hardening & final verdict
+- [`docs/phase0.md`](docs/phase0.md) · [`docs/PHASE_0_STATUS.md`](docs/PHASE_0_STATUS.md) · [`docs/PHASE_0_VERIFICATION.md`](docs/PHASE_0_VERIFICATION.md) — Phase 0 foundation
+- [`docs/phase1.md`](docs/phase1.md) · [`docs/PHASE_1_STATUS.md`](docs/PHASE_1_STATUS.md) · [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md) — Phase 1 MCP workflow & audit
+- [`docs/phase2.md`](docs/phase2.md) · [`docs/PHASE_2_STATUS.md`](docs/PHASE_2_STATUS.md) — Phase 2 FastAPI + PostgreSQL backend
+- [`docs/phase3.md`](docs/phase3.md) · [`docs/PHASE_3_STATUS.md`](docs/PHASE_3_STATUS.md) · [`docs/PHASE_3_API_CONTRACT.md`](docs/PHASE_3_API_CONTRACT.md) — Phase 3 Next.js web dashboard
+- [`docs/phase4.md`](docs/phase4.md) · [`docs/PHASE_4_STATUS.md`](docs/PHASE_4_STATUS.md) — Phase 4 hardening & final verdict
 - [`docs/PHASE_4_AUDIT.md`](docs/PHASE_4_AUDIT.md) · [`docs/PHASE_4_SECURITY_AUDIT.md`](docs/PHASE_4_SECURITY_AUDIT.md) · [`docs/PHASE_4_EVALUATION.md`](docs/PHASE_4_EVALUATION.md) — Phase 4 audit, security & evaluation
 - [`docs/PHASE_4_DEMO_GUIDE.md`](docs/PHASE_4_DEMO_GUIDE.md) · [`docs/PHASE_4_VIDEO_SCRIPT.md`](docs/PHASE_4_VIDEO_SCRIPT.md) · [`docs/PHASE_4_SUBMISSION_CHECKLIST.md`](docs/PHASE_4_SUBMISSION_CHECKLIST.md) — Demo walkthrough, video script & submission checklist
 - [`frontend/README.md`](frontend/README.md) — Frontend setup & BFF security details

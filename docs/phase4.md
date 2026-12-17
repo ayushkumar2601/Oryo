@@ -20,13 +20,13 @@ Phase 4 prepares **Oryo** *(previously developed under the name Memora; legacy `
 
 ## 2. Phase 4 Documentation Deliverables
 
-- [`docs/PHASE_4_AUDIT.md`](docs/PHASE_4_AUDIT.md) — Pre-Phase 4 codebase, test, CLI, and env audit
-- [`docs/PHASE_4_EVALUATION.md`](docs/PHASE_4_EVALUATION.md) — Controlled Condition A (`off`) vs. Condition B (`on`) design & honest trial table
-- [`docs/PHASE_4_SECURITY_AUDIT.md`](docs/PHASE_4_SECURITY_AUDIT.md) — Complete auth, isolation, secret-handling, memory-safety, and MCP check table
-- [`docs/PHASE_4_DEMO_GUIDE.md`](docs/PHASE_4_DEMO_GUIDE.md) — End-to-end startup, MCP, automated & interactive demo walkthrough, troubleshooting, and cleanup
-- [`docs/PHASE_4_VIDEO_SCRIPT.md`](docs/PHASE_4_VIDEO_SCRIPT.md) — Timed 3-minute script (`0:00–3:00`) with privacy safeguards
-- [`docs/PHASE_4_SUBMISSION_CHECKLIST.md`](docs/PHASE_4_SUBMISSION_CHECKLIST.md) — Official checklist, copyable summary, and `https://forms.gle/mLqomeCAViCzQPEN7`
-- [`docs/PHASE_4_STATUS.md`](docs/PHASE_4_STATUS.md) & [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) — Honest final Phase 4 verdict (`BLOCKED` on missing `.env`/`GENIFFY_API_KEY` and stopped Docker daemon)
+- [`PHASE_4_AUDIT.md`](PHASE_4_AUDIT.md) — Pre-Phase 4 codebase, test, CLI, and env audit
+- [`PHASE_4_EVALUATION.md`](PHASE_4_EVALUATION.md) — Controlled Condition A (`off`) vs. Condition B (`on`) design & honest trial table
+- [`PHASE_4_SECURITY_AUDIT.md`](PHASE_4_SECURITY_AUDIT.md) — Complete auth, isolation, secret-handling, memory-safety, and MCP check table
+- [`PHASE_4_DEMO_GUIDE.md`](PHASE_4_DEMO_GUIDE.md) — End-to-end startup, MCP, automated & interactive demo walkthrough, troubleshooting, and cleanup
+- [`PHASE_4_VIDEO_SCRIPT.md`](PHASE_4_VIDEO_SCRIPT.md) — Timed 3-minute script (`0:00–3:00`) with privacy safeguards
+- [`PHASE_4_SUBMISSION_CHECKLIST.md`](PHASE_4_SUBMISSION_CHECKLIST.md) — Official checklist, copyable summary, and `https://forms.gle/mLqomeCAViCzQPEN7`
+- [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) — Honest final Phase 4 status report
 
 ---
 
