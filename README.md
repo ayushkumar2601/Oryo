@@ -53,35 +53,19 @@
 
 ---
 
-## System Architecture (Phase 0 – Phase 3)
+## System Architecture (Phase 0 – Phase 4)
 
-```text
-          Web Browser (Developer Dashboard — frontend/)
-              │  same-origin fetch + X-Memora-CSRF: 1
-              ▼
-    Next.js 16 BFF (/api/auth/*, /api/memora/[...path])
-     [HttpOnly SameSite=Lax Cookie `memora_session` -> Bearer JWT]
-              │
-              ▼
-┌───────────────────────────────┐        ┌──────────────────────────────┐
-│ FastAPI Backend (Phase 2)     │        │ Coding Agents (Phase 1)      │
-│ src/memora/api/main.py        │        │ Codex · Claude Code · Cursor │
-│  ├── Auth & RBAC (Argon2+JWT) │        │  └── memora-mcp (stdio MCP)  │
-│  ├── 10 Routers (31 endpoints)│        │       5 memora_* tools       │
-│  └── ApplicationMemoryService │        └──────────────┬───────────────┘
-└──────┬───────────────┬────────┘                       │
-       │               │                                ▼
-       ▼               │                        MemoraWorkflow
-  PostgreSQL 16        │                    (src/memora/workflows/)
-(SQLAlchemy 2.x +      │                                │
- Alembic metadata)     └───────────────┬────────────────┘
-                                       ▼
-                           GeniffyClientWrapper
-                        (src/memora/integrations/geniffy/)
-                                       │
-                                       ▼
-                        Geniffy Shared Memory Space
-                             (`memora_studio1`)
+```mermaid
+flowchart TB
+  Browser["Developer Dashboard (Next.js 16 / React 19)"] -->|"Same-origin + X-Memora-CSRF: 1"| BFF["Next.js BFF (/api/auth/*, /api/memora/*)"]
+  BFF -->|"HttpOnly Cookie -> Authorization: Bearer"| API["FastAPI Backend (10 Routers, 31 Endpoints)"]
+  API --> PG["PostgreSQL 16 (SQLAlchemy 2.x + Alembic Metadata)"]
+  API --> MemSvc["ApplicationMemoryService.for_space()"]
+  Agents["Coding Agents (Codex, Claude Code, Cursor)"] -->|"stdio JSON-RPC"| MCP["Memora MCP Server (5 memora_* tools)"]
+  MCP --> WF["MemoraWorkflow (Session / Finding / Handoff)"]
+  MemSvc --> GeniffyWrap["GeniffyClientWrapper (X-Geniffy-Space)"]
+  WF --> GeniffyWrap
+  GeniffyWrap --> Geniffy["Geniffy Shared Memory (memora_studio1)"]
 ```
 
 ### Phase Roadmap & Current Status
@@ -92,7 +76,7 @@
 | **Phase 1** | `MemoraWorkflow`, local `memora-mcp` stdio server, agent protocols, synthetic demo | Complete with limitations (Audit `P1-AUD-01`..`04` fixed) | [`phase1.md`](phase1.md) · [`PHASE_1_STATUS.md`](PHASE_1_STATUS.md) |
 | **Phase 2** | FastAPI REST API, PostgreSQL ORM models, Alembic migrations, Argon2 + JWT RBAC | Code complete / Pending live PostgreSQL & Geniffy | [`phase2.md`](phase2.md) · [`PHASE_2_STATUS.md`](PHASE_2_STATUS.md) |
 | **Phase 3** | Next.js 16 + React 19 + Tailwind 4 Dashboard, HttpOnly Cookie BFF, 3 API additions | Complete with limitations (Built & HTTP E2E verified on SQLite) | [`phase3.md`](phase3.md) · [`PHASE_3_STATUS.md`](PHASE_3_STATUS.md) |
-| **Phase 4** | Production hardening, paired memory-OFF vs memory-ON benchmarks, demo video | Upcoming | Planned per [`prd.md`](prd.md) |
+| **Phase 4** | Demo hardening, evaluation trial fields (`0002`), security/isolation tests, demo & submission docs | **BLOCKED on live `GENIFFY_API_KEY` & Docker Postgres** (offline checks pass) | [`phase4.md`](phase4.md) · [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) |
 
 ---
 
@@ -111,7 +95,7 @@ oryo/
 │   ├── lib/                    # Centralized MemoraApiClient, endpoints, cookie/CSRF helpers
 │   ├── providers/              # ThemeProvider, QueryProvider, ToastProvider
 │   └── __tests__/              # Vitest + React Testing Library + BFF security tests
-├── scripts/                    # check_environment.py, verify_geniffy.py, run_demo_workflow.py
+├── scripts/                    # check_environment.py, verify_geniffy.py, run_demo_workflow.py, run_phase4_demo.py
 ├── src/memora/                 # Python package (Phase 0 + Phase 1 + Phase 2 + Phase 3 API additions)
 │   ├── api/                    # FastAPI app factory, RequestContextMiddleware, 10 routers
 │   ├── auth/                   # Argon2id password hashing, HS256 JWT tokens, RBAC dependencies
@@ -251,17 +235,29 @@ To run the local coding-agent stdio MCP server directly:
 
 ## Cross-Agent Bug Demo (`demo/synthetic_pool_app/`)
 
-Memora ships an isolated synthetic bug scenario modeling **PostgreSQL connection pool exhaustion caused by an unclosed shutdown lifecycle** (`demo/synthetic_pool_app/pool_service.py`):
+Memora ships an isolated synthetic bug scenario modeling **PostgreSQL connection pool exhaustion caused by an unclosed shutdown lifecycle** (`demo/synthetic_pool_app/pool_service.py` — see [`demo/synthetic_pool_app/README.md`](demo/synthetic_pool_app/README.md)):
 
-1. **Verify synthetic bug fixture locally:**
+1. **Verify synthetic bug fixture & deterministic modes locally:**
    ```bash
    .venv/bin/pytest demo/synthetic_pool_app/test_pool_lifecycle.py -v
+   .venv/bin/python demo/synthetic_pool_app/verify_demo_app.py --mode all
    ```
-2. **Run Agent A (`codex`) -> Geniffy -> Agent B (`claude-code`) workflow (requires `GENIFFY_API_KEY`):**
+2. **Run Phase 4 dependency preflight check:**
    ```bash
-   .venv/bin/python scripts/run_demo_workflow.py
+   .venv/bin/python scripts/run_phase4_demo.py --check
    ```
-   > **Honesty note:** Without `GENIFFY_API_KEY`, `run_demo_workflow.py` fails closed with `[BLOCKED]` (exit code `2`) rather than simulating Geniffy persistence.
+3. **Run live Agent A (`codex`) -> Geniffy -> Fresh Agent B (`claude-code`) orchestration (requires `GENIFFY_API_KEY`):**
+   ```bash
+   .venv/bin/python scripts/run_phase4_demo.py --run --api-url http://127.0.0.1:8000 --email demo@memora.local --password DemoPassword123!
+   ```
+   > **Honesty note:** Without `GENIFFY_API_KEY`, `run_phase4_demo.py` and `run_demo_workflow.py` fail closed with `[BLOCKED]` (exit code `2`) rather than simulating Geniffy persistence. See [`docs/PHASE_4_DEMO_GUIDE.md`](docs/PHASE_4_DEMO_GUIDE.md).
+
+---
+
+## Evaluation Methodology & Limitations
+
+- Memora evaluates `memory_mode="off"` vs. `memory_mode="on"` runs on `demo/synthetic_pool_app/` via `POST /api/projects/{project_id}/evaluations`, tracking `session_id`, `outcome`, `memory_retrieved`, `elapsed_seconds`, `steps_count`, and `failed_attempts_count` (migration `0002_evaluation_trial_fields`).
+- **Observed live status:** Offline evaluation persistence, migration tests, and UI paired-comparison rendering pass; **live Memory-OFF vs. Memory-ON Geniffy trials remain `BLOCKED` on missing `GENIFFY_API_KEY` and stopped Docker PostgreSQL** ([`docs/PHASE_4_EVALUATION.md`](docs/PHASE_4_EVALUATION.md)). Memora never fabricates performance numbers.
 
 ---
 
@@ -306,10 +302,13 @@ npm run build
 
 ### Observed Verification Snapshot (2026-12-17)
 
-- **Backend:** `compileall` PASS · `ruff check` PASS · `pytest -v` -> `64 passed, 1 skipped` (`test_geniffy_integration.py` skipped because `GENIFFY_API_KEY` is unset; DB/API tests ran against SQLite + mocked Geniffy) · `demo/synthetic_pool_app/test_pool_lifecycle.py` -> `3 passed`.
-- **Frontend:** `tsc --noEmit` PASS · `eslint .` PASS · `vitest run` -> `4` files, `11` tests PASS · `next build` PASS (`20` App Router routes/API handlers built).
-- **Live HTTP BFF <-> FastAPI Smoke:** `next start :13000` <-> `uvicorn :18000` on ephemeral SQLite DB -> `E2E_HTTP_BFF_PROXY_PASS` (verified SSR redirect, `HttpOnly` cookie auth, RBAC `403`, full resource CRUD, fail-closed `503` without `GENIFFY_API_KEY`).
-- **Pending External Runtime Checks:** Live PostgreSQL 16 (`docker compose up -d postgres`) awaits starting Docker Desktop; live Geniffy persistence & cross-agent UI/CLI execution await configuring `GENIFFY_API_KEY`.
+- **Backend:** `compileall` PASS · `ruff check` PASS · `pytest -v` -> **`68 passed, 1 skipped`** (`test_geniffy_integration.py` skipped because `GENIFFY_API_KEY` is unset; DB/API/security tests ran against SQLite + mocked Geniffy) · `demo/synthetic_pool_app/test_pool_lifecycle.py` -> **`3 passed`** · `verify_demo_app.py --mode all` -> **PASS** (`exit 0`).
+- **Frontend:** `tsc --noEmit` PASS · `eslint .` PASS · `vitest run` -> `4` files, **`11` tests PASS** · `next build` PASS (`20` App Router routes built) · built client chunk secret scan -> **`BUNDLE_SECRET_SCAN_CLEAN`**.
+- **Live HTTP BFF <-> FastAPI Smoke:** `next start :13001` <-> `uvicorn :18001` on ephemeral SQLite DB -> **`PHASE4_HTTP_E2E_SMOKE_PASS`** (SSR redirect, `HttpOnly` cookie register, CSRF `403`, full resource CRUD including Phase 4 evaluation trial fields, fail-closed `503` without `GENIFFY_API_KEY`, logout `401`).
+- **Known Limitations / Pending External Actions:**
+  1. Live PostgreSQL 16 verification awaits starting Docker Desktop (`docker compose up -d postgres && .venv/bin/alembic upgrade head`).
+  2. Live Geniffy recall, search, correction, Skills Review, and interactive Agent A -> Agent B trials await setting `GENIFFY_API_KEY` in `.env`.
+  3. 3-minute demo video ([`docs/PHASE_4_VIDEO_SCRIPT.md`](docs/PHASE_4_VIDEO_SCRIPT.md)) and developer feedback form (`https://forms.gle/mLqomeCAViCzQPEN7`) await recording/submission by the developer.
 
 ---
 
@@ -320,6 +319,9 @@ npm run build
 - [`phase1.md`](phase1.md) · [`PHASE_1_STATUS.md`](PHASE_1_STATUS.md) · [`docs/PHASE_1_STATUS.md`](docs/PHASE_1_STATUS.md) · [`docs/PHASE_1_WORKFLOW.md`](docs/PHASE_1_WORKFLOW.md) — Phase 1 MCP workflow & audit
 - [`phase2.md`](phase2.md) · [`PHASE_2_STATUS.md`](PHASE_2_STATUS.md) · [`docs/PHASE_2_STATUS.md`](docs/PHASE_2_STATUS.md) — Phase 2 FastAPI + PostgreSQL backend
 - [`phase3.md`](phase3.md) · [`PHASE_3_STATUS.md`](PHASE_3_STATUS.md) · [`docs/PHASE_3_STATUS.md`](docs/PHASE_3_STATUS.md) · [`docs/PHASE_3_API_CONTRACT.md`](docs/PHASE_3_API_CONTRACT.md) — Phase 3 Next.js web dashboard
+- [`phase4.md`](phase4.md) · [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) · [`docs/PHASE_4_STATUS.md`](docs/PHASE_4_STATUS.md) — Phase 4 hardening & final verdict
+- [`docs/PHASE_4_AUDIT.md`](docs/PHASE_4_AUDIT.md) · [`docs/PHASE_4_SECURITY_AUDIT.md`](docs/PHASE_4_SECURITY_AUDIT.md) · [`docs/PHASE_4_EVALUATION.md`](docs/PHASE_4_EVALUATION.md) — Phase 4 audit, security & evaluation
+- [`docs/PHASE_4_DEMO_GUIDE.md`](docs/PHASE_4_DEMO_GUIDE.md) · [`docs/PHASE_4_VIDEO_SCRIPT.md`](docs/PHASE_4_VIDEO_SCRIPT.md) · [`docs/PHASE_4_SUBMISSION_CHECKLIST.md`](docs/PHASE_4_SUBMISSION_CHECKLIST.md) — Demo walkthrough, video script & submission checklist
 - [`frontend/README.md`](frontend/README.md) — Frontend setup & BFF security details
 - [`docs/GENIFFY_SETUP.md`](docs/GENIFFY_SETUP.md) — Account setup, space-scoped teammate keys & Skills Review
 - [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) · [`docs/AGENT_ONBOARDING.md`](docs/AGENT_ONBOARDING.md) — MCP transport & agent protocol
