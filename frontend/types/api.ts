@@ -257,9 +257,12 @@ export interface MemoryCorrectApiResponse {
 export interface EvaluationResponse {
   id: string;
   project_id: string;
+  session_id: string | null;
   task_label: string;
   memory_mode: MemoryMode | string;
   agent_provider: AgentProvider | string;
+  outcome: AttemptOutcome | string | null;
+  memory_retrieved: boolean | null;
   elapsed_seconds: number | null;
   steps_count: number | null;
   failed_attempts_count: number | null;
@@ -270,9 +273,12 @@ export interface EvaluationResponse {
 }
 
 export interface EvaluationCreateRequest {
+  session_id?: string | null;
   task_label: string;
   memory_mode: MemoryMode;
   agent_provider: AgentProvider;
+  outcome?: AttemptOutcome | null;
+  memory_retrieved?: boolean | null;
   elapsed_seconds?: number | null;
   steps_count?: number | null;
   failed_attempts_count?: number | null;

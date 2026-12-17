@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { evaluationsApi } from "@/lib/api/endpoints";
 import { formatDurationSeconds, formatTimestamp } from "@/lib/utils";
 import { useToast } from "@/providers/toast-provider";
-import type { AgentProvider, EvaluationResponse, MemoryMode } from "@/types/api";
+import type { AgentProvider, AttemptOutcome, EvaluationResponse, MemoryMode } from "@/types/api";
 
 interface TaskComparisonRow {
   taskLabel: string;
@@ -58,6 +58,8 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
   const [taskLabel, setTaskLabel] = React.useState("");
   const [memoryMode, setMemoryMode] = React.useState<MemoryMode>("on");
   const [agentProvider, setAgentProvider] = React.useState<AgentProvider>("CLAUDE_CODE");
+  const [outcome, setOutcome] = React.useState<AttemptOutcome>("succeeded");
+  const [memoryRetrieved, setMemoryRetrieved] = React.useState<string>("true");
   const [elapsedSeconds, setElapsedSeconds] = React.useState("");
   const [stepsCount, setStepsCount] = React.useState("");
   const [failedAttemptsCount, setFailedAttemptsCount] = React.useState("");
@@ -86,6 +88,9 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
         task_label: taskLabel.trim(),
         memory_mode: memoryMode,
         agent_provider: agentProvider,
+        outcome,
+        memory_retrieved:
+          memoryRetrieved === "" ? null : memoryRetrieved === "true",
         elapsed_seconds: elapsedSeconds ? Number(elapsedSeconds) : null,
         steps_count: stepsCount ? Number(stepsCount) : null,
         failed_attempts_count: failedAttemptsCount ? Number(failedAttemptsCount) : null,
@@ -190,6 +195,32 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
                     <option value="CURSOR">CURSOR</option>
                     <option value="OPENCODE">OPENCODE</option>
                     <option value="OTHER">OTHER</option>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="eval-outcome">Observed outcome</Label>
+                  <Select
+                    id="eval-outcome"
+                    value={outcome}
+                    onChange={(e) => setOutcome(e.target.value as AttemptOutcome)}
+                  >
+                    <option value="succeeded">succeeded</option>
+                    <option value="failed">failed</option>
+                    <option value="inconclusive">inconclusive</option>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="eval-retrieved">Memory retrieved</Label>
+                  <Select
+                    id="eval-retrieved"
+                    value={memoryRetrieved}
+                    onChange={(e) => setMemoryRetrieved(e.target.value)}
+                  >
+                    <option value="true">yes</option>
+                    <option value="false">no</option>
+                    <option value="">not measured</option>
                   </Select>
                 </div>
               </div>
@@ -348,6 +379,8 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
                   <TableRow>
                     <TableHead>Task</TableHead>
                     <TableHead>Mode</TableHead>
+                    <TableHead>Outcome</TableHead>
+                    <TableHead>Retrieved</TableHead>
                     <TableHead>Provider</TableHead>
                     <TableHead>Elapsed</TableHead>
                     <TableHead>Steps</TableHead>
@@ -369,6 +402,16 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
                       </TableCell>
                       <TableCell>
                         <StatusBadge value={run.memory_mode} />
+                      </TableCell>
+                      <TableCell>
+                        {run.outcome ? <StatusBadge value={run.outcome} /> : "—"}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {run.memory_retrieved === null
+                          ? "—"
+                          : run.memory_retrieved
+                            ? "yes"
+                            : "no"}
                       </TableCell>
                       <TableCell className="font-mono text-xs">{run.agent_provider}</TableCell>
                       <TableCell className="font-mono text-xs">
