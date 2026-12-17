@@ -86,11 +86,13 @@ def run_preflight(*, api_url: str | None = None) -> tuple[bool, dict[str, Any]]:
         auth = wrapper.verify_auth()
         review = wrapper.get_skills_review_status()
         report["geniffy_auth"] = "ok" if auth.authenticated else "failed"
-        report["geniffy_user_id"] = auth.user_id
+        report["geniffy_limited"] = auth.limited
+        report["geniffy_account_name"] = auth.account_name
         report["skills_review"] = {
-            "available": review.available,
             "review_first": review.review_first,
-            "pending_count": review.pending_count,
+            "waiting_lessons": review.waiting_lessons,
+            "draft_lessons": review.draft_lessons,
+            "open_findings": review.open_findings,
         }
         return bool(auth.authenticated), report
     except MemoraError as exc:
@@ -254,7 +256,9 @@ def run_live_two_agent_demo(
 
     # --- PART A: Agent A (Codex workflow) ---
     wrapper_a = GeniffyClientWrapper(settings)
-    workflow_a = MemoraWorkflow(GeniffyMemory(wrapper_a), wait_for_learning=True)
+    workflow_a = MemoraWorkflow(
+        GeniffyMemory(wrapper_a), wait_for_learning=True, wait_timeout=120.0
+    )
     agent_a_handoff = {
         "done": [
             f"Reproduced PoolExhaustedError on SyntheticAppLifecycle ({run_tag}).",
@@ -318,7 +322,9 @@ def run_live_two_agent_demo(
     # --- PART B/C: Fresh Agent B (Claude Code workflow, zero shared in-memory state) ---
     t0 = time.monotonic()
     wrapper_b = GeniffyClientWrapper(settings)
-    workflow_b = MemoraWorkflow(GeniffyMemory(wrapper_b), wait_for_learning=True)
+    workflow_b = MemoraWorkflow(
+        GeniffyMemory(wrapper_b), wait_for_learning=True, wait_timeout=120.0
+    )
     agent_b_handoff = {
         "done": [
             f"Fresh Agent B retrieved Agent A memory for {run_tag} via Geniffy.",
@@ -343,7 +349,7 @@ def run_live_two_agent_demo(
                 "briefing": sess_b.briefing_text,
                 "failed": [m.model_dump() for m in search_b.failed_attempts],
                 "fixes": [m.model_dump() for m in search_b.successful_fixes],
-                "other": [m.model_dump() for m in search_b.other_findings],
+                "findings": [m.model_dump() for m in search_b.findings],
             }
         )
         cross_agent_retrieved = run_tag in retrieved_blob

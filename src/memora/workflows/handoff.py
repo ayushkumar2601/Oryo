@@ -52,6 +52,7 @@ def persist_handoff(
     session: SessionState,
     handoff: HandoffPayload,
     wait_for_learning: bool = False,
+    wait_timeout: float = 60.0,
 ) -> FinishSessionResult:
     """Save a structured DONE/NEXT/BROKEN handoff to Geniffy."""
     finished_at = datetime.now(UTC).isoformat()
@@ -71,6 +72,7 @@ def persist_handoff(
         title=f"Handoff {session.session_id} ({session.agent_name})",
         external_id=f"handoff-{session.session_id}",
         wait_for_learning=wait_for_learning,
+        wait_timeout=wait_timeout,
     )
     return FinishSessionResult(
         session_id=session.session_id,

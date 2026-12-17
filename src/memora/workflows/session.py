@@ -48,9 +48,11 @@ class MemoraWorkflow:
         memory: GeniffyMemory,
         *,
         wait_for_learning: bool = False,
+        wait_timeout: float = 60.0,
     ) -> None:
         self._memory = memory
         self._wait_for_learning = wait_for_learning
+        self._wait_timeout = wait_timeout
         self._sessions: dict[str, SessionState] = {}
 
     @property
@@ -215,6 +217,7 @@ class MemoraWorkflow:
             files_affected=clean_files,
             confidence=parsed_confidence,
             wait_for_learning=self._wait_for_learning,
+            wait_timeout=self._wait_timeout,
         )
         session.recorded_finding_ids.append(result.source_id)
         return result
@@ -287,6 +290,7 @@ class MemoraWorkflow:
             session=session,
             handoff=handoff,
             wait_for_learning=self._wait_for_learning,
+            wait_timeout=self._wait_timeout,
         )
         session.is_closed = True
         session.finished_at = result.finished_at

@@ -57,6 +57,7 @@ def persist_finding(
     files_affected: list[str],
     confidence: ConfidenceLevel,
     wait_for_learning: bool = False,
+    wait_timeout: float = 60.0,
 ) -> RecordFindingResult:
     """Persist a validated finding into the shared Geniffy project space."""
     timestamp = datetime.now(UTC).isoformat()
@@ -82,6 +83,7 @@ def persist_finding(
         metadata=metadata,
         title=f"[{category.value}] {title}",
         wait_for_learning=wait_for_learning,
+        wait_timeout=wait_timeout,
     )
     return RecordFindingResult(
         session_id=session.session_id,

@@ -62,7 +62,9 @@ def main() -> int:
     print(f"=== Agent A (codex) starting session for {marker} ===")
     try:
         with GeniffyClientWrapper(settings) as wrapper_a:
-            wf_a = MemoraWorkflow(GeniffyMemory(wrapper_a), wait_for_learning=True)
+            wf_a = MemoraWorkflow(
+                GeniffyMemory(wrapper_a), wait_for_learning=True, wait_timeout=120.0
+            )
             start_a = wf_a.start_session(
                 task=task,
                 agent_name="codex",
@@ -124,7 +126,7 @@ def main() -> int:
                     "Ruled out idle_timeout tuning and max_connections increases.",
                     f"Verified pool.close() in shutdown(): {pytest_summary}",
                 ],
-                next=[
+                next_items=[
                     "Independently verify pool_service.py fix and confirm no regressions."
                 ],
                 broken=[],
@@ -135,7 +137,9 @@ def main() -> int:
 
         print(f"=== Agent B (claude-code) starting fresh session for {marker} ===")
         with GeniffyClientWrapper(settings) as wrapper_b:
-            wf_b = MemoraWorkflow(GeniffyMemory(wrapper_b), wait_for_learning=True)
+            wf_b = MemoraWorkflow(
+                GeniffyMemory(wrapper_b), wait_for_learning=True, wait_timeout=120.0
+            )
             start_b = wf_b.start_session(
                 task=task,
                 agent_name="claude-code",
@@ -169,7 +173,7 @@ def main() -> int:
                     f"Retrieved Agent A handoff and findings for {marker}.",
                     f"Independently ran synthetic tests: {pytest_summary}",
                 ],
-                next=[],
+                next_items=[],
                 broken=[],
                 tests_run=[pytest_summary],
             )

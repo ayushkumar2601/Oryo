@@ -14,6 +14,7 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"(?i)(api[_-]?key|token|secret|password)\s*[:=]\s*['\"]?([^\s'\"]{6,})"),
+    re.compile(r"(://[^:\s/@]+:)([^@\s]+)(@)"),
 )
 
 
@@ -25,6 +26,7 @@ def redact_secrets(text: str) -> str:
     sanitized = _SECRET_PATTERNS[2].sub("[REDACTED_KEY]", sanitized)
     sanitized = _SECRET_PATTERNS[3].sub("[REDACTED_AWS_KEY]", sanitized)
     sanitized = _SECRET_PATTERNS[4].sub(r"\1=[REDACTED]", sanitized)
+    sanitized = _SECRET_PATTERNS[5].sub(r"\1[REDACTED]\3", sanitized)
     return sanitized
 
 
