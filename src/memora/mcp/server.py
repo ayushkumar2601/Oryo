@@ -51,9 +51,9 @@ def create_memora_server(workflow: MemoraWorkflow | None = None) -> MCPServer:
 
     server = MCPServer(
         name="memora_mcp",
-        title="Memora Shared Agent Memory",
+        title="Oryo Shared Agent Memory",
         instructions=(
-            "Memora workflow server backed by Geniffy. Call memora_start_session before coding, "
+            "Oryo workflow server backed by Geniffy. Call memora_start_session before coding, "
             "memora_search_history before trying fixes, memora_record_finding for verified results "
             "and failed attempts, and memora_finish_session with DONE/NEXT/BROKEN before ending."
         ),

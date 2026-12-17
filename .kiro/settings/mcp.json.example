@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "memora": {
+    "oryo": {
       "command": ".venv/bin/python",
       "args": ["-m", "memora.mcp.server"],
       "env": {

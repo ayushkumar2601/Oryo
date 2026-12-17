@@ -4,7 +4,7 @@ inclusion: always
 
 # Kiro — Oryo Shared Memory Protocol
 
-You share persistent project memory (`memora_studio1`) with Antigravity and other coding agents through the workspace `memora` stdio MCP server (`memora_mcp`).
+You share persistent project memory (`memora_studio1`) with Antigravity, Gemini CLI, and other coding agents through the `oryo` stdio MCP server (`memora_mcp`).
 
 ## Mandatory Session Workflow
 
