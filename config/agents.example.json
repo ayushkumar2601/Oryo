@@ -39,6 +39,22 @@
       "config_file_hint": ".mcp.json",
       "instructions_file": "CLAUDE.md",
       "env_var": "GENIFFY_API_KEY"
+    },
+    {
+      "id": "kiro",
+      "tool": "kiro",
+      "config_format": "json",
+      "config_file_hint": ".kiro/settings/mcp.json",
+      "instructions_file": ".kiro/steering/oryo-protocol.md",
+      "env_var": "GENIFFY_API_KEY"
+    },
+    {
+      "id": "antigravity",
+      "tool": "antigravity",
+      "config_format": "json",
+      "config_file_hint": ".agents/plugins/oryo-memora/mcp_config.json or ~/.gemini/config/mcp_config.json",
+      "instructions_file": "AGENTS.md",
+      "env_var": "GENIFFY_API_KEY"
     }
   ]
 }

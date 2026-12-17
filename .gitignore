@@ -16,6 +16,8 @@
 
 # --- Local Coding Agent & MCP Configs (keep *.example and README.md tracked) ---
 .mcp.json
+.kiro/settings/mcp.json
+.agents/plugins/*/mcp_config.json
 .codex/config.toml
 .codex/auth.json
 .codex/sessions/

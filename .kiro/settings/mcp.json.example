@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "memora": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "memora.mcp.server"],
+      "env": {
+        "GENIFFY_PROJECT_SPACE": "memora_studio1",
+        "MEMORA_PROJECT_ID": "memora_studio1"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "memora_start_session",
+        "memora_search_history"
+      ]
+    }
+  }
+}
