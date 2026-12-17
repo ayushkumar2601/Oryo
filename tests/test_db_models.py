@@ -62,8 +62,17 @@ def test_alembic_upgrade_and_downgrade(tmp_path: Path, monkeypatch: pytest.Monke
         "evaluation_runs",
         "audit_events",
     }.issubset(tables)
+    eval_cols = {col["name"] for col in inspector.get_columns("evaluation_runs")}
+    assert {"session_id", "outcome", "memory_retrieved"}.issubset(eval_cols)
     engine.dispose()
 
+    command.downgrade(cfg, "0001_initial_schema")
+    engine_mid = create_db_engine(db_url)
+    mid_cols = {col["name"] for col in inspect(engine_mid).get_columns("evaluation_runs")}
+    assert "memory_retrieved" not in mid_cols
+    engine_mid.dispose()
+
+    command.upgrade(cfg, "head")
     command.downgrade(cfg, "base")
     engine2 = create_db_engine(db_url)
     assert "projects" not in inspect(engine2).get_table_names()
