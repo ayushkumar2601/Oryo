@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Info, X, XCircle } from "lucide-react";
+import { CheckCircle, Info, X, XCircle } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 
@@ -56,11 +56,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             )}
           >
             {item.variant === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#27a644] dark:text-[#4ade80]" weight="duotone" />
             ) : item.variant === "error" ? (
-              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" weight="duotone" />
             ) : (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" weight="duotone" />
             )}
             <div className="min-w-0 flex-1">
               <p className="font-medium text-foreground">{item.title}</p>

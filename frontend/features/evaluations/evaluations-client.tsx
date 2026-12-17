@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Scale } from "lucide-react";
+import { ChartBar, Plus } from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -312,7 +312,7 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
         />
       ) : runs.length === 0 ? (
         <EmptyState
-          icon={Scale}
+          icon={ChartBar}
           title="No evaluation runs recorded"
           description="Record observed baseline (memory off) and Oryo-enabled (memory on) benchmark runs to measure impact."
         />

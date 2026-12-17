@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { GitCompareArrows } from "lucide-react";
+import { GitDiff } from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -44,7 +44,7 @@ export function HandoffsClient({ projectId }: { projectId: string }) {
         />
       ) : (handoffsQuery.data?.items.length ?? 0) === 0 ? (
         <EmptyState
-          icon={GitCompareArrows}
+          icon={GitDiff}
           title="No canonical handoffs recorded"
           description="Handoffs appear once a coding agent calls memora_finish_session or a developer records one on a session detail page."
         />

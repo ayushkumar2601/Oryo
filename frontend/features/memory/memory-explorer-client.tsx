@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Brain, Edit3, Search, ShieldAlert, Sparkles } from "lucide-react";
+import {
+  MagnifyingGlass,
+  PencilSimpleLine,
+  ShieldWarning,
+  Stack,
+  TerminalWindow,
+} from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -145,17 +151,17 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border pb-4">
-        <h1 className="text-xl font-semibold tracking-tight">Shared memory explorer</h1>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+      <div className="border-b border-border pb-5">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em]">Shared memory explorer</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Query Geniffy briefings, search project memories, and submit audited corrections.
         </p>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-md border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-foreground">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <div className="flex items-start gap-3 rounded-xl border border-[#7a7fad]/35 bg-surface-2 px-4 py-3 text-xs text-foreground">
+        <ShieldWarning className="mt-0.5 h-4 w-4 shrink-0 text-[#7a7fad]" weight="duotone" />
         <div>
-          <p className="font-semibold">Untrusted historical memory notice</p>
+          <p className="font-medium">Untrusted historical memory notice</p>
           <p className="mt-0.5 text-muted-foreground">
             {ctx?.trust_notice ??
               briefingResult?.trust_notice ??
@@ -168,7 +174,7 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-accent" />
+              <TerminalWindow className="h-4 w-4 text-primary" weight="duotone" />
               Task-specific briefing
             </CardTitle>
             <CardDescription>
@@ -217,7 +223,7 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Search className="h-4 w-4 text-accent" />
+              <MagnifyingGlass className="h-4 w-4 text-primary" weight="duotone" />
               Search & context explorer
             </CardTitle>
             <CardDescription>
@@ -259,17 +265,20 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
               </div>
             ) : null}
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 rounded-lg bg-background/60 p-1">
               {categoryTabs.map((tab) => (
-                <Button
+                <button
                   key={tab.id}
                   type="button"
-                  size="sm"
-                  variant={category === tab.id ? "default" : "outline"}
                   onClick={() => setCategory(tab.id)}
+                  className={
+                    category === tab.id
+                      ? "rounded-full border border-border-strong bg-surface-3 px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors"
+                      : "rounded-full border border-transparent px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  }
                 >
                   {tab.label} ({tab.count})
-                </Button>
+                </button>
               ))}
             </div>
           </CardContent>
@@ -286,7 +295,7 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
         />
       ) : categoryTabs[0]?.count === 0 ? (
         <EmptyState
-          icon={Brain}
+          icon={Stack}
           title="No memories found in this space"
           description={
             appliedQuery
@@ -305,7 +314,7 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
                 {memories.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-col gap-2 rounded-md border border-border bg-muted/20 p-3 text-xs sm:flex-row sm:items-start sm:justify-between"
+                    className="flex flex-col gap-2 rounded-lg border border-border bg-surface-2 p-3.5 text-xs transition-colors hover:border-border-strong sm:flex-row sm:items-start sm:justify-between"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -341,7 +350,7 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
                       variant="outline"
                       onClick={() => openCorrection(item)}
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
+                      <PencilSimpleLine className="h-3.5 w-3.5" />
                       Correct
                     </Button>
                   </div>

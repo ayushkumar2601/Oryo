@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Plus } from "lucide-react";
+import { Plus, Waveform } from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -199,7 +199,7 @@ export function SessionsListClient({ projectId }: { projectId: string }) {
         />
       ) : (sessionsQuery.data?.items.length ?? 0) === 0 ? (
         <EmptyState
-          icon={Activity}
+          icon={Waveform}
           title="No sessions match this filter"
           description="Record a session here or start one from an MCP-connected coding agent."
         />

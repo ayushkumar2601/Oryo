@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Bot, Brain, GitCompareArrows, Scale, Settings, Users } from "lucide-react";
+import {
+  ChartBar,
+  GitDiff,
+  SlidersHorizontal,
+  Stack,
+  TerminalWindow,
+  UsersThree,
+  Waveform,
+} from "@phosphor-icons/react";
 
 import { ErrorBanner } from "@/components/error-banner";
 import { TableSkeleton } from "@/components/loading-skeleton";
@@ -70,37 +78,37 @@ export function ProjectDetailClient({ projectId }: { projectId: string }) {
       href: `/projects/${projectId}/memory`,
       label: "Memory Explorer",
       desc: "Briefings, context search, and corrections",
-      icon: Brain,
+      icon: Stack,
     },
     {
       href: `/projects/${projectId}/sessions`,
       label: "Sessions",
       desc: `${sessionsQuery.data?.total ?? 0} recorded sessions & attempts`,
-      icon: Activity,
+      icon: Waveform,
     },
     {
       href: `/projects/${projectId}/handoffs`,
       label: "Handoffs",
       desc: `${handoffsQuery.data?.total ?? 0} canonical DONE/NEXT/BROKEN records`,
-      icon: GitCompareArrows,
+      icon: GitDiff,
     },
     {
       href: `/projects/${projectId}/agents`,
       label: "Agents",
       desc: `${agentsQuery.data?.total ?? 0} registered Codex/Claude Code agents`,
-      icon: Bot,
+      icon: TerminalWindow,
     },
     {
       href: `/projects/${projectId}/evaluations`,
       label: "Evaluations",
       desc: `${evaluationsQuery.data?.total ?? 0} observed memory-on/off runs`,
-      icon: Scale,
+      icon: ChartBar,
     },
     {
       href: `/projects/${projectId}/team`,
       label: "Team",
       desc: `${membersQuery.data?.total ?? 0} teammates & scoped key status`,
-      icon: Users,
+      icon: UsersThree,
     },
   ];
 
@@ -124,7 +132,7 @@ export function ProjectDetailClient({ projectId }: { projectId: string }) {
 
         <Button asChild variant="outline" size="sm">
           <Link href={`/projects/${projectId}/settings`}>
-            <Settings className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3.5 w-3.5" />
             Settings
           </Link>
         </Button>

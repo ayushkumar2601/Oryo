@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, Plus } from "lucide-react";
+import { Plus, TerminalWindow } from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -191,7 +191,7 @@ export function AgentsClient({ projectId }: { projectId: string }) {
         />
       ) : (agentsQuery.data?.items.length ?? 0) === 0 ? (
         <EmptyState
-          icon={Bot}
+          icon={TerminalWindow}
           title="No coding agents registered"
           description="Register Codex, Claude Code, Cursor, or OpenCode instances participating in this project."
         />

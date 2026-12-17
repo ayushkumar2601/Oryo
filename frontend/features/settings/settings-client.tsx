@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
+import { LockSimple } from "@phosphor-icons/react";
 
 import { ErrorBanner } from "@/components/error-banner";
 import { TableSkeleton } from "@/components/loading-skeleton";
@@ -224,7 +224,7 @@ export function SettingsClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-accent" />
+              <LockSimple className="h-4 w-4 text-primary" weight="duotone" />
               Security architecture
             </CardTitle>
             <CardDescription>Browser-enforced credential & isolation boundaries</CardDescription>

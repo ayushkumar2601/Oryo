@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FolderGit2, Plus } from "lucide-react";
+import { Cube, Plus } from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -49,7 +49,7 @@ export function ProjectsListClient() {
         />
       ) : (query.data?.items.length ?? 0) === 0 ? (
         <EmptyState
-          icon={FolderGit2}
+          icon={Cube}
           title="No projects found"
           description="Create a workspace to isolate Geniffy memories, agents, sessions, and evaluations per project."
           action={

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Users } from "lucide-react";
+import { Plus, UsersThree } from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -104,7 +104,7 @@ export function TeamClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Plus className="h-4 w-4 text-accent" />
+              <Plus className="h-4 w-4 text-primary" />
               Add existing developer or teammate identity
             </CardTitle>
             <CardDescription>
@@ -167,7 +167,7 @@ export function TeamClient({ projectId }: { projectId: string }) {
         />
       ) : members.length === 0 ? (
         <EmptyState
-          icon={Users}
+          icon={UsersThree}
           title="No members listed"
           description="Project owners can register teammates here to coordinate space-scoped Geniffy keys."
         />

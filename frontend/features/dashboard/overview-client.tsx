@@ -4,14 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
-  Bot,
-  Brain,
-  FolderGit2,
-  GitCompareArrows,
+  ChartBar,
+  Cube,
+  GitDiff,
   Plus,
-  Scale,
-} from "lucide-react";
+  Stack,
+  TerminalWindow,
+  Waveform,
+} from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorBanner } from "@/components/error-banner";
@@ -93,7 +93,7 @@ export function OverviewClient() {
   if (projects.length === 0) {
     return (
       <EmptyState
-        icon={FolderGit2}
+        icon={Cube}
         title="No projects configured"
         description="Create a project mapped 1:1 to a shared Geniffy memory space so coding agents can track briefings, attempts, and handoffs."
         action={
@@ -114,10 +114,10 @@ export function OverviewClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Workspace overview</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-[-0.025em]">Workspace overview</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Backend-verified telemetry across accessible Oryo projects and shared Geniffy spaces.
           </p>
         </div>
@@ -137,7 +137,7 @@ export function OverviewClient() {
           </div>
           <Button asChild size="sm" variant="secondary">
             <Link href={`/projects/${projectId}/memory`}>
-              <Brain className="h-3.5 w-3.5" />
+              <Stack className="h-3.5 w-3.5" />
               Explore memory
             </Link>
           </Button>
@@ -151,42 +151,42 @@ export function OverviewClient() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Card>
-          <CardContent className="p-3.5">
+        <Card className="transition-colors hover:border-border-strong">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Accessible projects</p>
-            <p className="mt-1 font-mono text-2xl font-semibold">
+            <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight">
               {projectsQuery.data?.total ?? 0}
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-3.5">
+        <Card className="transition-colors hover:border-border-strong">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Registered agents</p>
-            <p className="mt-1 font-mono text-2xl font-semibold">
+            <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight">
               {agentsQuery.data?.total ?? 0}
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-3.5">
+        <Card className="transition-colors hover:border-border-strong">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Recorded sessions</p>
-            <p className="mt-1 font-mono text-2xl font-semibold">
+            <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight">
               {sessionsQuery.data?.total ?? 0}
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-3.5">
+        <Card className="transition-colors hover:border-border-strong">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Canonical handoffs</p>
-            <p className="mt-1 font-mono text-2xl font-semibold">
+            <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight">
               {handoffsQuery.data?.total ?? 0}
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-3.5">
+        <Card className="transition-colors hover:border-border-strong">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Evaluation runs</p>
-            <p className="mt-1 font-mono text-2xl font-semibold">
+            <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight">
               {evaluationsQuery.data?.total ?? 0}
             </p>
           </CardContent>
@@ -194,17 +194,20 @@ export function OverviewClient() {
       </div>
 
       {activeProject ? (
-        <Card>
+        <Card className="bg-surface-2/60">
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#5e6ad2]/30 bg-[#5e6ad2]/15 text-[#828fff]">
+                  <Cube className="h-3.5 w-3.5" weight="duotone" />
+                </span>
                 <Link
                   href={`/projects/${activeProject.id}`}
-                  className="text-sm font-semibold hover:underline"
+                  className="text-base font-medium tracking-tight hover:underline"
                 >
                   {activeProject.name}
                 </Link>
-                <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                <span className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                   space: {activeProject.geniffy_space_name}
                 </span>
               </div>
@@ -213,21 +216,21 @@ export function OverviewClient() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button asChild size="sm" variant="outline">
+              <Button asChild size="sm" variant="secondary">
                 <Link href={`/projects/${activeProject.id}/sessions`}>
-                  <Activity className="h-3.5 w-3.5" />
+                  <Waveform className="h-3.5 w-3.5" />
                   Sessions
                 </Link>
               </Button>
-              <Button asChild size="sm" variant="outline">
+              <Button asChild size="sm" variant="secondary">
                 <Link href={`/projects/${activeProject.id}/agents`}>
-                  <Bot className="h-3.5 w-3.5" />
+                  <TerminalWindow className="h-3.5 w-3.5" />
                   Agents
                 </Link>
               </Button>
-              <Button asChild size="sm" variant="outline">
+              <Button asChild size="sm" variant="secondary">
                 <Link href={`/projects/${activeProject.id}/evaluations`}>
-                  <Scale className="h-3.5 w-3.5" />
+                  <ChartBar className="h-3.5 w-3.5" />
                   Evaluations
                 </Link>
               </Button>
@@ -307,7 +310,7 @@ export function OverviewClient() {
               <TableSkeleton rows={3} />
             ) : !latestHandoff ? (
               <EmptyState
-                icon={GitCompareArrows}
+                icon={GitDiff}
                 title="No handoffs recorded"
                 description="Finish a coding session with DONE, NEXT, and BROKEN notes to hand off work to the next agent."
               />
@@ -318,8 +321,8 @@ export function OverviewClient() {
                   <span>{formatTimestamp(latestHandoff.created_at)}</span>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-3">
-                  <div className="rounded border border-border bg-muted/30 p-2.5">
-                    <p className="mb-1 font-medium text-emerald-700 dark:text-emerald-300">Done</p>
+                  <div className="rounded-lg border border-border bg-surface-2 p-3">
+                    <p className="mb-1.5 font-medium text-[#27a644] dark:text-[#4ade80]">Done</p>
                     <ul className="space-y-1 text-muted-foreground">
                       {latestHandoff.done.length > 0 ? (
                         latestHandoff.done.map((item, i) => <li key={i}>• {item}</li>)
@@ -328,8 +331,8 @@ export function OverviewClient() {
                       )}
                     </ul>
                   </div>
-                  <div className="rounded border border-border bg-muted/30 p-2.5">
-                    <p className="mb-1 font-medium text-blue-700 dark:text-blue-300">Next</p>
+                  <div className="rounded-lg border border-border bg-surface-2 p-3">
+                    <p className="mb-1.5 font-medium text-[#5e6ad2] dark:text-[#828fff]">Next</p>
                     <ul className="space-y-1 text-muted-foreground">
                       {latestHandoff.next.length > 0 ? (
                         latestHandoff.next.map((item, i) => <li key={i}>• {item}</li>)
@@ -338,8 +341,8 @@ export function OverviewClient() {
                       )}
                     </ul>
                   </div>
-                  <div className="rounded border border-border bg-muted/30 p-2.5">
-                    <p className="mb-1 font-medium text-rose-700 dark:text-rose-300">Broken</p>
+                  <div className="rounded-lg border border-border bg-surface-2 p-3">
+                    <p className="mb-1.5 font-medium text-rose-600 dark:text-rose-400">Broken</p>
                     <ul className="space-y-1 text-muted-foreground">
                       {latestHandoff.broken.length > 0 ? (
                         latestHandoff.broken.map((item, i) => <li key={i}>• {item}</li>)

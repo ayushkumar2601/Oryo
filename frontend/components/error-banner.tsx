@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, RotateCw } from "lucide-react";
+import { ArrowsClockwise, Warning } from "@phosphor-icons/react";
 
 import { ApiError } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ export function ErrorBanner({ error, title = "Request failed", onRetry }: ErrorB
       className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-start gap-2.5">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+        <Warning className="mt-0.5 h-4 w-4 shrink-0 text-destructive" weight="duotone" />
         <div>
           <p className="font-medium text-foreground">{title}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{message}</p>
@@ -45,7 +45,7 @@ export function ErrorBanner({ error, title = "Request failed", onRetry }: ErrorB
       </div>
       {onRetry ? (
         <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-          <RotateCw className="h-3.5 w-3.5" />
+          <ArrowsClockwise className="h-3.5 w-3.5" />
           Retry
         </Button>
       ) : null}
