@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "memora"
 version = "0.1.0"
-description = "Memora — Shared Memory Infrastructure for Coding Agents (Phase 0 Geniffy Foundation)"
+description = "Oryo — Shared Memory Infrastructure for Coding Agents (Geniffy backend & MCP; compatibility package: memora)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

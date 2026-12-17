@@ -151,9 +151,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex h-14 items-center justify-between border-b border-border px-3">
         <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-tight">
           <span className="flex h-6 w-6 items-center justify-center rounded border border-border bg-primary font-mono text-xs text-primary-foreground">
-            M
+            O
           </span>
-          {!collapsed ? <span className="text-sm">Memora</span> : null}
+          {!collapsed ? <span className="text-sm">Oryo</span> : null}
         </Link>
         <Button
           type="button"
@@ -307,7 +307,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
               <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
-                Memora
+                Oryo
               </Link>
               {breadcrumbs.map((crumb) => (
                 <React.Fragment key={crumb.href}>

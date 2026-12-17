@@ -89,12 +89,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded border border-border bg-primary font-mono text-xs text-primary-foreground">
-            M
+            O
           </span>
-          <span className="text-sm font-semibold">Memora</span>
+          <span className="text-sm font-semibold">Oryo</span>
         </div>
         <CardTitle className="mt-2">
-          {mode === "register" ? "Create Memora account" : "Sign in to Memora"}
+          {mode === "register" ? "Create Oryo account" : "Sign in to Oryo"}
         </CardTitle>
         <CardDescription>
           {mode === "register"

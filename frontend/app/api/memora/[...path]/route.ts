@@ -95,7 +95,7 @@ async function handleProxy(
   } catch {
     return NextResponse.json(
       {
-        error: "Unable to reach Memora FastAPI backend.",
+        error: "Unable to reach Oryo FastAPI backend.",
         code: "backend_unreachable",
         request_id: null,
       },

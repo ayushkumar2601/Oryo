@@ -96,6 +96,7 @@ describe("Dashboard workflow pages & AppShell", () => {
       </AppShell>
     );
 
+    expect(screen.getAllByText("Oryo").length).toBeGreaterThanOrEqual(1);
     const selector = await screen.findByLabelText("Select project");
     await user.selectOptions(selector, "p-2");
     expect(pushMock).toHaveBeenCalledWith("/projects/p-2/sessions");

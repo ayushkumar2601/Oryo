@@ -176,7 +176,7 @@ def create_app(
     engine: Engine | None = None,
     memory_service: ApplicationMemoryService | None = None,
 ) -> FastAPI:
-    """Create and configure the Memora Phase 2 FastAPI application."""
+    """Create and configure the Oryo FastAPI application."""
     resolved_settings = settings or load_backend_settings()
     configure_logging(resolved_settings.memora_log_level)
 
@@ -198,11 +198,11 @@ def create_app(
                 application.state.engine.dispose()
 
     application = FastAPI(
-        title="Memora API",
+        title="Oryo API",
         version=__version__,
         description=(
-            "Memora backend API & PostgreSQL metadata service for shared coding-agent memory "
-            "(backed by Geniffy)."
+            "Oryo backend API & PostgreSQL metadata service for shared coding-agent memory "
+            "(backed by Geniffy; legacy compatibility package: memora)."
         ),
         lifespan=lifespan,
     )

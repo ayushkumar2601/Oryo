@@ -127,7 +127,7 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Evaluations</h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Compares real observed runs only. Memora never synthesizes baseline metrics.
+            Compares real observed runs only. Oryo never synthesizes baseline metrics.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export function EvaluationsClient({ projectId }: { projectId: string }) {
         <EmptyState
           icon={Scale}
           title="No evaluation runs recorded"
-          description="Record observed baseline (memory off) and Memora-enabled (memory on) benchmark runs to measure impact."
+          description="Record observed baseline (memory off) and Oryo-enabled (memory on) benchmark runs to measure impact."
         />
       ) : (
         <>

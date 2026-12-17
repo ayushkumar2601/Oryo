@@ -103,6 +103,8 @@ def test_health_and_readiness_endpoints() -> None:
         h = client.get("/health")
         assert h.status_code == 200
         assert h.json()["status"] == "ok"
+        assert h.json()["service"] == "memora-api"
+        assert client.app.title == "Oryo API"
         assert "X-Request-ID" in h.headers
         assert h.headers["X-Content-Type-Options"] == "nosniff"
 

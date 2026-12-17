@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json(
       {
-        error: "Unable to reach Memora backend API. Ensure FastAPI is running on the configured port.",
+        error: "Unable to reach Oryo backend API. Ensure FastAPI is running on the configured port.",
         code: "backend_unreachable",
         request_id: null,
       },

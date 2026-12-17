@@ -39,6 +39,7 @@ describe("AuthForm & ApiClient", () => {
     );
 
     renderWithProviders(<AuthForm mode="register" />);
+    expect(screen.getByText("Create Oryo account")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(screen.getByText(/Display name must be at least 2 characters/i)).toBeInTheDocument();

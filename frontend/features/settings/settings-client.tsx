@@ -194,7 +194,7 @@ export function SettingsClient({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader>
             <CardTitle>Account & appearance</CardTitle>
-            <CardDescription>Authenticated Memora user profile</CardDescription>
+            <CardDescription>Authenticated Oryo user profile</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <div className="flex items-center justify-between">

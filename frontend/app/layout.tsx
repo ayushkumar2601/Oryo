@@ -17,8 +17,18 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Memora — Shared Memory Control Plane",
-  description: "Shared persistent project memory and handoff observability for AI coding agents.",
+  title: {
+    default: "Oryo — Shared Memory Control Plane",
+    template: "%s | Oryo",
+  },
+  description:
+    "Oryo shared persistent project memory and handoff observability for AI coding agents.",
+  openGraph: {
+    title: "Oryo — Shared Memory Control Plane",
+    description:
+      "Shared persistent project memory, attempt history, and handoff observability for AI coding agents.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

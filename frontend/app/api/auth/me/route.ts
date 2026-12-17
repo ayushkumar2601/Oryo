@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   } catch {
     return NextResponse.json(
       {
-        error: "Unable to reach Memora backend API.",
+        error: "Unable to reach Oryo backend API.",
         code: "backend_unreachable",
         request_id: null,
       },

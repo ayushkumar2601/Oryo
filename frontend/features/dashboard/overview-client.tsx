@@ -118,7 +118,7 @@ export function OverviewClient() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Workspace overview</h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Backend-verified telemetry across accessible Memora projects and shared Geniffy spaces.
+            Backend-verified telemetry across accessible Oryo projects and shared Geniffy spaces.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

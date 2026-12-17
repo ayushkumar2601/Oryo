@@ -96,7 +96,7 @@ export function TeamClient({ projectId }: { projectId: string }) {
       <div className="border-b border-border pb-4">
         <h1 className="text-xl font-semibold tracking-tight">Project team</h1>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Tracks project membership and external Geniffy space-scoped key setup status. Memora never stores plaintext keys or claims automated email invites.
+          Tracks project membership and external Geniffy space-scoped key setup status. Oryo never stores plaintext keys or claims automated email invites.
         </p>
       </div>
 

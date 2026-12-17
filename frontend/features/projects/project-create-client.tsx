@@ -108,7 +108,7 @@ export function ProjectCreateClient() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="name">Project name</Label>
-                <Input id="name" placeholder="Memora Studio1" {...form.register("name")} />
+                <Input id="name" placeholder="Oryo Studio1" {...form.register("name")} />
                 {form.formState.errors.name ? (
                   <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>
                 ) : null}
@@ -116,7 +116,7 @@ export function ProjectCreateClient() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="slug">Slug (optional)</Label>
-                <Input id="slug" placeholder="memora-studio1" className="font-mono" {...form.register("slug")} />
+                <Input id="slug" placeholder="oryo-studio1" className="font-mono" {...form.register("slug")} />
                 {form.formState.errors.slug ? (
                   <p className="text-xs text-destructive">{form.formState.errors.slug.message}</p>
                 ) : null}

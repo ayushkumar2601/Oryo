@@ -1,6 +1,7 @@
 {
   "name": "memora-frontend",
   "version": "0.1.0",
+  "description": "Oryo Dashboard — Shared Memory Control Plane for AI Coding Agents",
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",
