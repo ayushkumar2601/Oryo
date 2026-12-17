@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -255,13 +256,15 @@ def test_secret_rejection_and_space_override_blocking() -> None:
         assert secret_attempt.status_code == 422
 
 
-def test_mcp_workflow_fail_closed_and_project_boundary(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_mcp_workflow_fail_closed_and_project_boundary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.delenv("GENIFFY_API_KEY", raising=False)
     monkeypatch.setattr(
         os, "environ", {k: v for k, v in os.environ.items() if k != "GENIFFY_API_KEY"}
     )
     with pytest.raises(ConfigurationError):
-        load_settings(env_file=None)
+        load_settings(env_file=tmp_path / "missing.env")
 
     settings = load_settings(
         env_file=None,

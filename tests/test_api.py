@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -90,11 +91,13 @@ def _register_and_auth(
     return resp.json()
 
 
-def test_production_mode_requires_auth_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_production_mode_requires_auth_secret(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("MEMORA_ENV", "production")
     monkeypatch.delenv("MEMORA_AUTH_SECRET", raising=False)
     with pytest.raises(ConfigurationError, match="MEMORA_AUTH_SECRET"):
-        load_backend_settings()
+        load_backend_settings(env_file=tmp_path / "missing.env")
 
 
 def test_health_and_readiness_endpoints() -> None:

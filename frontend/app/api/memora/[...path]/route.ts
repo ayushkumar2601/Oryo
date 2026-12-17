@@ -10,6 +10,19 @@ import {
 
 function isAllowedUpstreamPath(pathSegments: string[]): boolean {
   if (pathSegments.length === 0) return false;
+  if (
+    pathSegments.some(
+      (seg) =>
+        !seg ||
+        seg === "." ||
+        seg === ".." ||
+        seg.includes("/") ||
+        seg.includes("\\") ||
+        seg.includes("..")
+    )
+  ) {
+    return false;
+  }
   const first = pathSegments[0];
   if (first === "health") return true;
   if (first === "api" && pathSegments.length >= 2) {
