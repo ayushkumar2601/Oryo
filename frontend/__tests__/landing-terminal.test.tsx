@@ -77,5 +77,13 @@ describe("Landing terminal & one-pager", () => {
       expect(hrefs).not.toContain(badPath);
     }
     expect(hrefs).toContain("#install-terminal");
+
+    expect(screen.getByLabelText("Claude Code")).toBeInTheDocument();
+    expect(screen.getByLabelText("Kiro")).toBeInTheDocument();
+    expect(screen.getByLabelText("Antigravity")).toBeInTheDocument();
+    expect(screen.getByLabelText("Codex")).toBeInTheDocument();
+    expect(screen.getAllByText("Cursor").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("VS Code").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Windsurf").length).toBeGreaterThan(0);
   });
 });

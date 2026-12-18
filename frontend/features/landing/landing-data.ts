@@ -11,8 +11,6 @@ export const LANDING_ASSETS = {
     "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_094339_21b17037-cb1b-43e1-9e92-030a5e55fb67.png&w=1400&q=88",
   nightSky:
     "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_094037_b5fcf34f-3245-4e3e-9e1d-9d2a2d441bf9.png&w=2400&q=88",
-  avatarSheet:
-    "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_094139_ba6408ec-3977-49ad-bba9-e0e20f5f557a.png&w=200&q=85",
 } as const;
 
 export interface FeatureItemData {
@@ -117,18 +115,24 @@ export const FEATURE_TABS: FeatureTabData[] = [
 ];
 
 export const LOGO_MARKS = [
+  "Claude Code",
   "Kiro",
   "Antigravity",
+  "Codex",
+  "Cursor",
+  "VS Code",
+  "Windsurf",
   "Gemini CLI",
+  "Zed",
+  "JetBrains",
+  "Neovim",
   "geniffy",
   "MCP STDIO",
-  "FASTAPI",
-  "postgres",
 ] as const;
 
-export const AVATAR_QUADRANTS = [
-  { pos: "0% 0%", delayMs: 60 },
-  { pos: "100% 0%", delayMs: 140 },
-  { pos: "0% 100%", delayMs: 220 },
-  { pos: "100% 100%", delayMs: 300 },
+export const AGENT_BADGES = [
+  { id: "claude", label: "Claude Code", delayMs: 60 },
+  { id: "kiro", label: "Kiro", delayMs: 140 },
+  { id: "antigravity", label: "Antigravity", delayMs: 220 },
+  { id: "codex", label: "Codex", delayMs: 300 },
 ] as const;

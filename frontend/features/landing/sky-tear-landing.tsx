@@ -4,10 +4,16 @@ import * as React from "react";
 
 import { OryoLogo } from "@/components/oryo-logo";
 import { InstallTerminalSection } from "./apple-terminal";
-import { WordmarkCell } from "./brand-wordmarks";
+import {
+  AntigravityMark,
+  ClaudeMark,
+  CodexMark,
+  KiroMark,
+  WordmarkCell,
+} from "./brand-wordmarks";
 import "./landing.css";
 import {
-  AVATAR_QUADRANTS,
+  AGENT_BADGES,
   FEATURE_TABS,
   LANDING_ASSETS,
   LOGO_MARKS,
@@ -213,22 +219,29 @@ export function SkyTearLanding() {
             <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#e6e7ea]" />
             <div className="flex items-center gap-3">
               <div className="flex items-center -space-x-1.5">
-                {AVATAR_QUADRANTS.map((q, idx) => (
+                {AGENT_BADGES.map((badge) => (
                   <span
-                    key={idx}
-                    aria-hidden="true"
+                    key={badge.id}
+                    title={badge.label}
+                    aria-label={badge.label}
                     className="ht-avatar"
-                    style={{
-                      backgroundImage: `url(${LANDING_ASSETS.avatarSheet})`,
-                      backgroundPosition: q.pos,
-                      animationDelay: `${q.delayMs}ms`,
-                    }}
-                  />
+                    style={{ animationDelay: `${badge.delayMs}ms` }}
+                  >
+                    {badge.id === "claude" ? (
+                      <ClaudeMark style={{ width: 13, height: 13 }} />
+                    ) : badge.id === "kiro" ? (
+                      <KiroMark style={{ width: 14, height: 14 }} />
+                    ) : badge.id === "antigravity" ? (
+                      <AntigravityMark style={{ width: 13, height: 13 }} />
+                    ) : (
+                      <CodexMark style={{ width: 13, height: 13 }} />
+                    )}
+                  </span>
                 ))}
               </div>
               <span className="h-4 w-px bg-[#e6e7ea]" aria-hidden="true" />
               <span className="text-[17px] text-[#7b7f8a]">
-                One shared memory across Kiro, Antigravity &amp; Gemini CLI
+                One shared memory across Claude Code, Kiro, Antigravity &amp; Codex
               </span>
             </div>
             <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#e6e7ea]" />
