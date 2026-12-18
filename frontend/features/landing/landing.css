@@ -184,11 +184,13 @@
 .ht-line-mask {
   overflow: hidden;
   display: block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
 }
 
 .ht-line-inner {
   display: block;
-  transform: translateY(108%);
+  transform: translateY(120%);
   animation: htLineSlideUp 1s var(--ht-ease) forwards;
 }
 

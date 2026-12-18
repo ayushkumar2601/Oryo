@@ -260,11 +260,11 @@ export function SkyTearLanding() {
           </div>
 
           <h1
-            className="mx-auto mt-10 px-4 text-center font-semibold text-[#14161c]"
+            className="ht-serif mx-auto mt-10 px-4 text-center text-[#14161c]"
             style={{
               fontSize: "clamp(40px, 4.7vw, 68px)",
               lineHeight: 0.96,
-              letterSpacing: "-0.04em",
+              letterSpacing: "-0.045em",
             }}
           >
             <span className="ht-line-mask">
@@ -346,10 +346,10 @@ export function SkyTearLanding() {
                 >
                   <div className={`ht-tab-copy ${isSwapping ? "ht-tab-copy-swapping" : ""}`}>
                     <h2
-                      className="max-w-[9.5em] font-semibold text-[#14161c]"
+                      className="ht-serif max-w-[8.7em] text-[#14161c]"
                       style={{
-                        fontSize: "clamp(34px, 3.75vw, 52px)",
-                        lineHeight: 1.06,
+                        fontSize: "clamp(34px, 3.75vw, 54px)",
+                        lineHeight: 1.02,
                         letterSpacing: "-0.03em",
                       }}
                     >
@@ -486,9 +486,9 @@ export function SkyTearLanding() {
               style={{ height: "clamp(300px, 31vw, 460px)" }}
             >
               <h2
-                className="font-semibold text-white"
+                className="ht-serif text-white"
                 style={{
-                  fontSize: "clamp(36px, 4.4vw, 62px)",
+                  fontSize: "clamp(36px, 4.4vw, 64px)",
                   lineHeight: 1.02,
                   letterSpacing: "-0.035em",
                 }}
