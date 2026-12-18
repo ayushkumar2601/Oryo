@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "readme-craftsman",
+  "displayName": "README Craftsman",
+  "description": "Create, update, or review a repository README when the user explicitly asks for README work. Use it to draft a new README, refresh an existing README after project changes, or audit a README against the current repository. Do not use it for general documentation, API docs, architecture docs, or documentation tasks that do not specifically target a README file.",
+  "version": "1.1.4",
+  "maturity": "stable",
+  "categories": ["documentation", "workflow", "productivity"],
+  "tags": ["readme", "documentation", "markdown", "github", "project-docs", "open-source"],
+  "authors": [
+    {
+      "name": "Qiongyu Li"
+    }
+  ],
+  "entrypoints": {
+    "skillDoc": "SKILL.md",
+    "changelog": "CHANGELOG.md"
+  },
+  "capabilities": {
+    "shell": true,
+    "network": false,
+    "filesystemRead": true,
+    "filesystemWrite": true
+  }
+}

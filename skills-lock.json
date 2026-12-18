@@ -14,6 +14,13 @@
       "source": "langchain-ai/langchain-skills",
       "sourceType": "github"
     },
+    "draw-technical-diagrams": {
+      "commit": "a684f128d496cc70286ea547fd8f6649067d1fe0",
+      "computedHash": "50532e24771667ca59ec900bc574c5b9b43b1550aa1c9a0fb7b5d5a49d28522e",
+      "skillPath": "skills/draw-technical-diagrams/SKILL.md",
+      "source": "MohtashamMurshid/skills",
+      "sourceType": "github"
+    },
     "fastapi-python": {
       "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
       "computedHash": "dcd375a6d6b3874ad5a11237399a20c851e6b221dee5dd3ad52a7d67bb3e53e8",
@@ -26,6 +33,13 @@
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "good-readme": {
+      "commit": "d9f4f0f094968c708824edfd82c3241eaef6db53",
+      "computedHash": "d44286925cd572f1a009ba54e6d4c33821028a67aede20c152234319fc37863a",
+      "skillPath": "skills/good-readme/SKILL.md",
+      "source": "evilmartians/agent-skills",
       "sourceType": "github"
     },
     "mcp-builder": {
@@ -54,6 +68,20 @@
       "computedHash": "a0c82b3ddcbdfdf88af8c8495ae5d828f8a59003fb1430c39a8f092630917e9e",
       "skillPath": "python-testing/SKILL.md",
       "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "readme-craftsman": {
+      "commit": "e4a4929c1e9148218e3af13b9b56d62f8cb45b70",
+      "computedHash": "70dd6e3c42560c32eddc682075bd2bb8454a61e8d265a6581f9aa48e7a6ad187",
+      "skillPath": "skills/readme-craftsman/SKILL.md",
+      "source": "liqiongyu/my-agents",
+      "sourceType": "github"
+    },
+    "readme-docs": {
+      "commit": "052c3b11f13d0ba7d96fdaa6ef6d2e79d307d1e9",
+      "computedHash": "282e9fed519ed723b4b43a727795ccd2c81e6199d9bc013461205a9ea28a84f3",
+      "skillPath": "skills/documentation/readme-docs/SKILL.md",
+      "source": "vosslab/vosslab-skills",
       "sourceType": "github"
     },
     "security-best-practices": {
