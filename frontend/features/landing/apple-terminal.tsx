@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowCounterClockwise, Check, Copy } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CaretDown, CaretUp, Check, Copy } from "@phosphor-icons/react";
 
 type TerminalLine =
   | {
@@ -128,6 +128,7 @@ export function InstallTerminalSection() {
   const [hasStarted, setHasStarted] = React.useState(false);
   const [typedChars, setTypedChars] = React.useState(0);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const [expanded, setExpanded] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -221,6 +222,8 @@ export function InstallTerminalSection() {
   }
 
   const finishedTyping = typedChars >= TOTAL_CHARS;
+
+  const visibleCommands = expanded ? COPYABLE_COMMANDS : COPYABLE_COMMANDS.slice(0, 2);
 
   return (
     <section
@@ -339,38 +342,38 @@ export function InstallTerminalSection() {
           </div>
         </div>
 
-        {/* Right: Quick Copy Commands + MCP Server & SKILL.md Details */}
-        <div className="min-w-0 space-y-6">
+        {/* Right: Quick Copy Commands + Collapsible MCP Server & SKILL.md Details */}
+        <div className="min-w-0 space-y-4">
           <div>
             <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-[#2b8bf2]">
               Terminal &amp; MCP Setup
             </p>
             <h2
-              className="ht-serif mt-2 text-[#14161c]"
+              className="ht-serif mt-1.5 text-[#14161c]"
               style={{
-                fontSize: "clamp(30px, 3vw, 44px)",
+                fontSize: "clamp(28px, 2.8vw, 40px)",
                 lineHeight: 1.04,
                 letterSpacing: "-0.03em",
               }}
             >
               Install CLI, MCP &amp; SKILL.md
             </h2>
-            <p className="mt-3 text-[15.5px] leading-[1.5] text-[#7b7f8a]">
-              Run setup once on macOS or Linux. Your key stays in{" "}
-              <code className="bg-[#f4f5f7] px-1.5 py-0.5 font-mono text-[13px] text-[#14161c]">
+            <p className="mt-2 text-[14.5px] leading-[1.48] text-[#7b7f8a]">
+              Keys stay in{" "}
+              <code className="bg-[#f4f5f7] px-1.5 py-0.5 font-mono text-[12.5px] text-[#14161c]">
                 ~/.config/oryo/credentials.env
               </code>{" "}
-              with mode <code className="font-mono text-[13px] text-[#14161c]">0600</code> and is
-              never written into IDE MCP files.
+              (<code className="font-mono text-[12.5px] text-[#14161c]">0600</code>) and never enter
+              IDE MCP files.
             </p>
           </div>
 
           {/* Copyable Command List */}
-          <div className="space-y-2.5">
-            {COPYABLE_COMMANDS.map((item) => (
+          <div className="space-y-2">
+            {visibleCommands.map((item) => (
               <div
                 key={item.id}
-                className="border border-[#e6e7ea] bg-white p-3 transition-colors hover:border-[#cfd4dc]"
+                className="border border-[#e6e7ea] bg-white p-2.5 transition-colors hover:border-[#cfd4dc]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12.5px] font-medium text-[#14161c]">{item.label}</span>
@@ -392,55 +395,72 @@ export function InstallTerminalSection() {
                     )}
                   </button>
                 </div>
-                <pre className="mt-1.5 overflow-x-auto bg-[#f6f7f9] px-2.5 py-1.5 font-mono text-[12px] text-[#14161c]">
+                <pre className="mt-1 overflow-x-auto bg-[#f6f7f9] px-2.5 py-1.5 font-mono text-[12px] text-[#14161c]">
                   <code>{item.command}</code>
                 </pre>
-                <p className="mt-1 text-[12px] text-[#7b7f8a]">{item.hint}</p>
+                <p className="mt-1 text-[11.5px] text-[#7b7f8a]">{item.hint}</p>
               </div>
             ))}
           </div>
 
-          {/* MCP Architecture Summary */}
-          <div className="border border-[#e6e7ea] bg-[#fafafa] p-4">
-            <div className="flex items-center justify-between gap-2 border-b border-[#e6e7ea] pb-2.5">
-              <span className="text-[13px] font-medium text-[#14161c]">
-                Oryo MCP Server Details
-              </span>
-              <span className="bg-[#2b8bf2] px-2 py-0.5 font-mono text-[11px] font-medium text-white">
-                stdio · oryo-mcp
-              </span>
-            </div>
+          {expanded ? (
+            /* MCP Architecture Summary */
+            <div className="border border-[#e6e7ea] bg-[#fafafa] p-4">
+              <div className="flex items-center justify-between gap-2 border-b border-[#e6e7ea] pb-2.5">
+                <span className="text-[13px] font-medium text-[#14161c]">
+                  Oryo MCP Server Details
+                </span>
+                <span className="bg-[#2b8bf2] px-2 py-0.5 font-mono text-[11px] font-medium text-white">
+                  stdio · oryo-mcp
+                </span>
+              </div>
 
-            <dl className="mt-3 space-y-2.5 text-[13px]">
-              <div>
-                <dt className="font-medium text-[#14161c]">5 Exposed MCP Tools</dt>
-                <dd className="mt-1 flex flex-wrap gap-1.5">
-                  {MCP_TOOLS.map((tool) => (
-                    <code
-                      key={tool}
-                      className="border border-[#e6e7ea] bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-[#14161c]"
-                    >
-                      {tool}
+              <dl className="mt-3 space-y-2.5 text-[13px]">
+                <div>
+                  <dt className="font-medium text-[#14161c]">5 Exposed MCP Tools</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1.5">
+                    {MCP_TOOLS.map((tool) => (
+                      <code
+                        key={tool}
+                        className="border border-[#e6e7ea] bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-[#14161c]"
+                      >
+                        {tool}
+                      </code>
+                    ))}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-[#14161c]">Supported Coding Agents</dt>
+                  <dd className="text-[#7b7f8a]">
+                    Kiro, Antigravity, Gemini CLI, Claude Code &amp; Codex (registered under{" "}
+                    <code className="font-mono text-[12px] text-[#14161c]">&quot;oryo&quot;</code>)
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-[#14161c]">Shared Geniffy Space &amp; Skill</dt>
+                  <dd className="text-[#7b7f8a]">
+                    Connects to{" "}
+                    <code className="font-mono text-[12px] text-[#14161c]">memora_studio1</code> with{" "}
+                    <code className="font-mono text-[12px] text-[#14161c]">
+                      skills/oryo-shared-memory/SKILL.md
                     </code>
-                  ))}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-[#14161c]">Supported Coding Agents</dt>
-                <dd className="text-[#7b7f8a]">
-                  Kiro, Antigravity, Gemini CLI, Claude Code &amp; Codex (registered under{" "}
-                  <code className="font-mono text-[12px] text-[#14161c]">&quot;oryo&quot;</code>)
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-[#14161c]">Shared Geniffy Space &amp; Skill</dt>
-                <dd className="text-[#7b7f8a]">
-                  Connects to <code className="font-mono text-[12px] text-[#14161c]">memora_studio1</code>{" "}
-                  with <code className="font-mono text-[12px] text-[#14161c]">skills/oryo-shared-memory/SKILL.md</code>
-                </dd>
-              </div>
-            </dl>
-          </div>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((prev) => !prev)}
+            className="flex w-full items-center justify-between border border-[#e6e7ea] bg-[#fafafa] px-3.5 py-2.5 text-[13px] font-medium text-[#14161c] transition-colors hover:border-[#2b8bf2] hover:text-[#2b8bf2]"
+          >
+            <span>
+              {expanded ? "Show less" : "Show more · SKILL.md, oryo doctor & MCP details"}
+            </span>
+            {expanded ? <CaretUp size={15} /> : <CaretDown size={15} />}
+          </button>
         </div>
       </div>
     </section>

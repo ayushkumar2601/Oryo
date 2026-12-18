@@ -49,13 +49,25 @@ describe("Landing terminal & one-pager", () => {
     });
   });
 
-  it("renders Ayush-Macbook terminal, MCP details, and copies setup commands", () => {
+  it("renders Ayush-Macbook terminal, collapses MCP details behind Show more, and copies setup commands", () => {
     render(<InstallTerminalSection />);
 
     expect(screen.getByText("Ayush-Macbook — zsh")).toBeInTheDocument();
     expect(screen.getByText("Install CLI, MCP & SKILL.md")).toBeInTheDocument();
+    expect(screen.queryByText("memora_start_session")).not.toBeInTheDocument();
+
+    const toggleBtn = screen.getByRole("button", {
+      name: /Show more/i,
+    });
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggleBtn);
+
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("memora_start_session")).toBeInTheDocument();
     expect(screen.getByText("memora_finish_session")).toBeInTheDocument();
+
+    fireEvent.click(toggleBtn);
+    expect(screen.queryByText("memora_start_session")).not.toBeInTheDocument();
 
     const copyAllBtn = screen.getByRole("button", { name: "Copy all setup commands" });
     fireEvent.click(copyAllBtn);
@@ -69,7 +81,7 @@ describe("Landing terminal & one-pager", () => {
     );
   });
 
-  it("keeps SkyTearLanding strictly one-pager with zero auth/dashboard redirects", () => {
+  it("keeps SkyTearLanding strictly one-pager with Night Split right above footer", () => {
     const { container } = render(<SkyTearLanding />);
     const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
 
@@ -77,6 +89,16 @@ describe("Landing terminal & one-pager", () => {
       expect(hrefs).not.toContain(badPath);
     }
     expect(hrefs).toContain("#install-terminal");
+
+    const sections = Array.from(container.querySelectorAll("section, footer")).map(
+      (el) => el.id || el.tagName.toLowerCase()
+    );
+    const termIdx = sections.indexOf("install-terminal");
+    const handoffIdx = sections.indexOf("handoff-band");
+    const footerIdx = sections.indexOf("footer");
+    expect(termIdx).toBeGreaterThan(-1);
+    expect(handoffIdx).toBeGreaterThan(termIdx);
+    expect(footerIdx).toBeGreaterThan(handoffIdx);
 
     expect(screen.getByLabelText("Claude Code")).toBeInTheDocument();
     expect(screen.getByLabelText("Kiro")).toBeInTheDocument();

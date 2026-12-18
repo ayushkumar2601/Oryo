@@ -459,7 +459,10 @@ export function SkyTearLanding() {
           </div>
         </section>
 
-        {/* Night Split Band */}
+        {/* Terminal & MCP Setup */}
+        <InstallTerminalSection />
+
+        {/* Night Split Band (right above footer) */}
         <section id="handoff-band" className="w-full">
           <TearShaderCanvas
             mode="night"
@@ -500,11 +503,8 @@ export function SkyTearLanding() {
           </TearShaderCanvas>
         </section>
 
-        {/* Terminal & MCP Setup */}
-        <InstallTerminalSection />
-
         {/* Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] px-4 py-5 text-[13.5px] text-[#7b7f8a]">
+        <footer className="flex flex-wrap items-center justify-between gap-2 px-4 py-5 text-[13.5px] text-[#7b7f8a]">
           <span>© 2026 Oryo · Shared Memory Infrastructure (PS-05)</span>
           <div className="flex items-center gap-3">
             <a
