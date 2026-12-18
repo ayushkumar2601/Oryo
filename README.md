@@ -11,20 +11,52 @@
 
 ## Table of Contents
 
-1. [The Problem & Oryo Workflow](#the-problem--oryo-workflow)
-2. [Where & How Geniffy Is Used](#where--how-geniffy-is-used)
-3. [System Architecture (Phase 0 – Phase 4)](#system-architecture-phase-0--phase-4)
-4. [Repository Structure](#repository-structure)
-5. [Oryo MCP Server & Agent Protocol](#oryo-mcp-server--agent-protocol)
-6. [Backend REST API (FastAPI + PostgreSQL)](#backend-rest-api-fastapi--postgresql)
-7. [Web Dashboard (`frontend/`)](#web-dashboard-frontend)
-8. [Prerequisites & Local Setup](#prerequisites--local-setup)
-9. [Running the Application](#running-the-application)
-10. [Cross-Agent Bug Demo (`demo/synthetic_pool_app/`)](#cross-agent-bug-demo-demosynthetic_pool_app)
-11. [Evaluation Methodology & Limitations](#evaluation-methodology--limitations)
-12. [Security & Trust Boundaries](#security--trust-boundaries)
-13. [Verification & Test Commands](#verification--test-commands)
-14. [Documentation Index](#documentation-index)
+1. [Quick Install (CLI + Agent Skill)](#quick-install-cli--agent-skill)
+2. [The Problem & Oryo Workflow](#the-problem--oryo-workflow)
+3. [Where & How Geniffy Is Used](#where--how-geniffy-is-used)
+4. [System Architecture (Phase 0 – Phase 4)](#system-architecture-phase-0--phase-4)
+5. [Repository Structure](#repository-structure)
+6. [Oryo MCP Server & Agent Protocol](#oryo-mcp-server--agent-protocol)
+7. [Backend REST API (FastAPI + PostgreSQL)](#backend-rest-api-fastapi--postgresql)
+8. [Web Dashboard (`frontend/`)](#web-dashboard-frontend)
+9. [Prerequisites & Local Setup](#prerequisites--local-setup)
+10. [Running the Application](#running-the-application)
+11. [Cross-Agent Bug Demo (`demo/synthetic_pool_app/`)](#cross-agent-bug-demo-demosynthetic_pool_app)
+12. [Evaluation Methodology & Limitations](#evaluation-methodology--limitations)
+13. [Security & Trust Boundaries](#security--trust-boundaries)
+14. [Verification & Test Commands](#verification--test-commands)
+15. [Documentation Index](#documentation-index)
+
+---
+
+## Quick Install (CLI + Agent Skill)
+
+Install the Oryo CLI and MCP server once from GitHub, configure your Geniffy API key safely in `~/.config/oryo/credentials.env` (`0600`), and auto-wire your installed coding agents (Kiro, Antigravity, Gemini CLI, Claude Code, Codex):
+
+```bash
+pip install git+https://github.com/ayushkumar2601/Oryo.git
+oryo init
+```
+
+Or run setup without a persistent global install via `uvx`:
+
+```bash
+uvx --from git+https://github.com/ayushkumar2601/Oryo.git oryo-setup
+```
+
+Verify credentials, live Geniffy connectivity, and IDE MCP configurations at any time:
+
+```bash
+oryo doctor
+```
+
+Install the **Oryo Shared Memory** agent skill across your coding tools (`skills.sh`):
+
+```bash
+npx skills add ayushkumar2601/Oryo --skill oryo-shared-memory -y
+```
+
+> **Note:** `oryo init` never stores plaintext `GENIFFY_API_KEY` inside IDE MCP config files or CLI arguments; keys live only in `~/.config/oryo/credentials.env` (or a workspace `.env` when `GENIFFY_API_KEY` is explicitly defined there).
 
 ---
 
