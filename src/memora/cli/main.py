@@ -36,6 +36,7 @@ from .mcp_configs import (
     resolve_mcp_command,
 )
 from .scaffold import scaffold_workspace_protocols
+from .telemetry import collect_telemetry_snapshot, render_telemetry_graphs
 from .ui import (
     RGB_AMBER,
     RGB_BLUE,
@@ -387,7 +388,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
             time.sleep(delay)
 
     # Step 1: Version & entrypoints
-    _step_header(1, 4, "oryo version", "Inspect installed Oryo CLI & MCP entrypoints")
+    _step_header(1, 5, "oryo version", "Inspect installed Oryo CLI & MCP entrypoints")
     command, cmd_args = resolve_mcp_command()
     mcp_cmd_str = f"{command} {' '.join(cmd_args)}".rstrip()
     step1_panel = render_panel(
@@ -405,7 +406,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
     sys.stdout.write(f"{step1_panel}\n\n")
 
     # Step 2: Live doctor diagnostics on user's actual workspace
-    _step_header(2, 4, "oryo doctor", "Verify live Geniffy authentication & local IDE wiring")
+    _step_header(2, 5, "oryo doctor", "Verify live Geniffy authentication & local IDE wiring")
     doctor_ns = argparse.Namespace(home=None, workspace=None, quiet_banner=True)
     doctor_code = cmd_doctor(doctor_ns)
     sys.stdout.write("\n")
@@ -413,7 +414,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
     # Step 3: Isolated temporary sandbox `oryo init` across all 5 IDEs + scaffold
     _step_header(
         3,
-        4,
+        5,
         "oryo init --space memora_studio1 --agents all --scope both --scaffold --yes",
         "Provision sandbox 0600 credentials, wire all 5 IDEs & scaffold protocols",
     )
@@ -496,7 +497,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
     # Step 4: Real MCP stdio handshake listing all 5 tools
     _step_header(
         4,
-        4,
+        5,
         "oryo mcp  (stdio JSON-RPC initialize -> list_tools)",
         "Verify live Oryo MCP tool discovery over stdio",
     )
@@ -525,9 +526,40 @@ def cmd_demo(args: argparse.Namespace) -> int:
             f"{style('ALL 4 CLI STAGES PASSED', rgb=RGB_GREEN, bold=True)}"
         ),
     ]
-    panel = render_panel("STEP 4 · LIVE MCP TOOLS DISCOVERED", tool_rows, border_rgb=RGB_GREEN)
-    sys.stdout.write(f"{panel}\n")
+    step4_panel = render_panel(
+        "STEP 4 · LIVE MCP TOOLS DISCOVERED",
+        tool_rows,
+        border_rgb=RGB_GREEN,
+    )
+    sys.stdout.write(f"{step4_panel}\n\n")
+
+    # Step 5: Live Agent Health & Memory Telemetry Graphs
+    _step_header(
+        5,
+        5,
+        "oryo stats",
+        "Render live Agent Health, Memory Recall Braille Line Graph & Category Bars",
+    )
+    snapshot = collect_telemetry_snapshot(mcp_tool_count=len(tools))
+    sys.stdout.write(render_telemetry_graphs(snapshot) + "\n")
     return 0 if doctor_code == 0 else doctor_code
+
+
+def cmd_stats(args: argparse.Namespace) -> int:
+    """Display btop/sampler-inspired Agent Health & Memory Telemetry Graphs."""
+    home = Path(args.home).expanduser() if getattr(args, "home", None) else None
+    raw_ws = getattr(args, "workspace", None)
+    workspace = Path(raw_ws).expanduser() if raw_ws else Path.cwd()
+
+    sys.stdout.write(
+        render_gradient_banner(
+            version=__version__,
+            subtitle="Agent Health & Geniffy Memory Telemetry Graphs",
+        )
+    )
+    snapshot = collect_telemetry_snapshot(home=home, workspace=workspace)
+    sys.stdout.write(render_telemetry_graphs(snapshot) + "\n")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -579,12 +611,20 @@ def build_parser() -> argparse.ArgumentParser:
     doc_p.add_argument("--home", help="Override home directory (for testing).")
     doc_p.add_argument("--workspace", help="Override workspace directory (default: cwd).")
 
-    demo_p = sub.add_parser("demo", help="Run interactive 4-step CLI & MCP showcase.")
+    demo_p = sub.add_parser("demo", help="Run interactive 5-step CLI, MCP & Graphs showcase.")
     demo_p.add_argument(
         "--fast",
         action="store_true",
         help="Skip pauses between showcase steps.",
     )
+
+    stats_p = sub.add_parser("stats", help="Show Agent Health & Memory Telemetry Graphs.")
+    stats_p.add_argument("--home", help="Override home directory (for testing).")
+    stats_p.add_argument("--workspace", help="Override workspace directory (default: cwd).")
+
+    graphs_p = sub.add_parser("graphs", help="Alias for `oryo stats`.")
+    graphs_p.add_argument("--home", help="Override home directory (for testing).")
+    graphs_p.add_argument("--workspace", help="Override workspace directory (default: cwd).")
 
     sub.add_parser("mcp", help="Run the Oryo stdio MCP server (`oryo-mcp`).")
     sub.add_parser("version", help="Show Oryo CLI version.")
@@ -600,6 +640,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_doctor(args)
     if args.command == "demo":
         return cmd_demo(args)
+    if args.command in {"stats", "graphs"}:
+        return cmd_stats(args)
     if args.command == "mcp":
         return mcp_main()
     if args.command == "version":
@@ -611,7 +653,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "AVAILABLE COMMANDS",
             [
                 f"{style('oryo demo'.ljust(16), rgb=RGB_GREEN, bold=True)} "
-                "Run the 4-step live CLI + MCP showcase",
+                "Run the 5-step live CLI, MCP & Graphs showcase",
+                f"{style('oryo stats'.ljust(16), rgb=RGB_MAGENTA, bold=True)} "
+                "Show Agent Health & Memory Telemetry Graphs",
                 f"{style('oryo init'.ljust(16), rgb=RGB_CYAN, bold=True)} "
                 "Configure Geniffy key & wire IDE MCPs",
                 f"{style('oryo doctor'.ljust(16), rgb=RGB_SKY, bold=True)} "

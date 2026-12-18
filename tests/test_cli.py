@@ -211,10 +211,19 @@ def test_oryo_doctor_detects_conflicts_and_passes_when_clean(
         def verify_auth(self) -> AuthStatus:
             return AuthStatus(authenticated=True, space="team_oryo", limited=True)
 
+        def get_skills_review_status(self) -> SkillsReviewStatus:
+            return SkillsReviewStatus(
+                review_first=True,
+                waiting_lessons=2,
+                draft_lessons=1,
+                open_findings=3,
+            )
+
         def close(self) -> None:
             return None
 
     monkeypatch.setattr("memora.cli.main.GeniffyClientWrapper", _FakeWrapper)
+    monkeypatch.setattr("memora.cli.telemetry.GeniffyClientWrapper", _FakeWrapper)
 
     kiro_path = home / ".kiro" / "settings" / "mcp.json"
     kiro_path.parent.mkdir(parents=True)
@@ -278,7 +287,10 @@ def test_setup_entrypoint_delegates_to_init(tmp_path: Path, monkeypatch: MonkeyP
     monkeypatch.setenv("ORYO_CREDENTIALS_FILE", str(creds_path))
     monkeypatch.setattr(
         "memora.cli.main.verify_geniffy_credentials",
-        lambda **_: (AuthStatus(authenticated=True, space="team_oryo", limited=True), None),
+        lambda **_: (
+            AuthStatus(authenticated=True, space="team_oryo", limited=True),
+            SkillsReviewStatus(review_first=True, waiting_lessons=2),
+        ),
     )
     monkeypatch.setattr("sys.stdin", io.StringIO(_TEST_KEY + "\n"))
 
@@ -321,6 +333,73 @@ def test_shared_memory_skill_frontmatter_and_tools() -> None:
     assert "oryo doctor" in text
 
 
+def test_oryo_stats_and_braille_graphs(
+    tmp_path: Path,
+    monkeypatch: MonkeyPatch,
+    capsys,
+) -> None:
+    from memora.cli.graphs import (
+        BarItem,
+        LineSeries,
+        braille_multiline_chart,
+        hstack_panels,
+        sparkline,
+        vertical_bar_chart,
+    )
+    from memora.cli.ui import RGB_CYAN, RGB_GREEN, RGB_RED, render_panel
+
+    monkeypatch.setenv("GENIFFY_API_KEY", _TEST_KEY)
+    monkeypatch.setenv("GENIFFY_PROJECT_SPACE", "team_oryo")
+    monkeypatch.setenv("FORCE_COLOR", "1")
+
+    class _FakeWrapper:
+        def __init__(self, _settings) -> None:
+            pass
+
+        def verify_auth(self) -> AuthStatus:
+            return AuthStatus(authenticated=True, space="team_oryo", limited=True)
+
+        def get_skills_review_status(self) -> SkillsReviewStatus:
+            return SkillsReviewStatus(
+                review_first=True,
+                waiting_lessons=2,
+                draft_lessons=1,
+                open_findings=5,
+            )
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("memora.cli.telemetry.GeniffyClientWrapper", _FakeWrapper)
+
+    chart = braille_multiline_chart(
+        [
+            LineSeries("Recall", [20.0, 60.0, 100.0], RGB_CYAN),
+            LineSeries("Fail", [80.0, 40.0, 0.0], RGB_RED),
+        ],
+        width=20,
+        height=4,
+    )
+    assert len(chart) == 6
+    assert "▁" in sparkline([1, 2, 3], rgb=RGB_GREEN)
+    bars = vertical_bar_chart([BarItem("Fixes", 5, RGB_GREEN), BarItem("Fails", 1, RGB_RED)])
+    assert any("Fixes" in row for row in bars)
+
+    stacked = hstack_panels(render_panel("L", ["left"]), render_panel("R", ["right"]))
+    assert "left" in stacked and "right" in stacked
+
+    home = tmp_path / "home"
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    code = main(["stats", "--home", str(home), "--workspace", str(workspace)])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "MEMORY EFFICIENCY" in out
+    assert "AGENT HEALTH & MEMORY GAUGES" in out
+    assert "AGENT READINESS MATRIX" in out
+    assert _TEST_KEY not in out
+
+
 def test_oryo_demo_fast_and_color_banner(
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
@@ -339,13 +418,25 @@ def test_oryo_demo_fast_and_color_banner(
         def verify_auth(self) -> AuthStatus:
             return AuthStatus(authenticated=True, space="team_oryo", limited=True)
 
+        def get_skills_review_status(self) -> SkillsReviewStatus:
+            return SkillsReviewStatus(
+                review_first=True,
+                waiting_lessons=2,
+                draft_lessons=1,
+                open_findings=3,
+            )
+
         def close(self) -> None:
             return None
 
     monkeypatch.setattr("memora.cli.main.GeniffyClientWrapper", _FakeWrapper)
+    monkeypatch.setattr("memora.cli.telemetry.GeniffyClientWrapper", _FakeWrapper)
     monkeypatch.setattr(
         "memora.cli.main.verify_geniffy_credentials",
-        lambda **_: (AuthStatus(authenticated=True, space="team_oryo", limited=True), None),
+        lambda **_: (
+            AuthStatus(authenticated=True, space="team_oryo", limited=True),
+            SkillsReviewStatus(review_first=True, waiting_lessons=2),
+        ),
     )
 
     async def _fake_probe(_cmd: str, _args: list[str]) -> list[str]:
@@ -366,6 +457,8 @@ def test_oryo_demo_fast_and_color_banner(
     assert "ORYO CLI" in out
     assert "STEP 1" in out
     assert "STEP 4" in out
+    assert "STEP 5" in out
+    assert "MEMORY EFFICIENCY" in out
     assert "memora_start_session" in out
     assert _TEST_KEY not in out
 
