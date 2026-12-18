@@ -121,22 +121,29 @@ describe("Landing terminal & one-pager", () => {
     expect(screen.getAllByText("Cursor").length).toBeGreaterThan(0);
     expect(screen.getAllByText("VS Code").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Windsurf").length).toBeGreaterThan(0);
-
-    expect(screen.getByLabelText("Claude Code")).toBeInTheDocument();
-    expect(screen.getByLabelText("Kiro")).toBeInTheDocument();
-    expect(screen.getByLabelText("Antigravity")).toBeInTheDocument();
-    expect(screen.getByLabelText("Codex")).toBeInTheDocument();
-    expect(screen.getAllByText("Cursor").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("VS Code").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Windsurf").length).toBeGreaterThan(0);
   });
 
-  it("renders /docs portal, switches tabs/pages, and copies markdown page", () => {
-    window.scrollTo = vi.fn();
-    render(<DocsShell />);
+  it("renders /docs portal, toggles light/dark mode, and smooth-scrolls TOC", () => {
+    const scrollToSpy = vi.fn();
+    window.scrollTo = scrollToSpy;
+    const { container } = render(<DocsShell />);
 
     expect(screen.getByRole("heading", { name: "Introduction" })).toBeInTheDocument();
     expect(screen.getByText("On this page")).toBeInTheDocument();
+
+    const rootEl = container.firstElementChild as HTMLElement;
+    expect(rootEl.className).toContain("bg-[#090a0d]");
+
+    const themeBtn = screen.getByRole("button", { name: "Switch to light mode" });
+    fireEvent.click(themeBtn);
+    expect(rootEl.className).toContain("bg-white");
+    expect(screen.getByRole("button", { name: "Switch to dark mode" })).toBeInTheDocument();
+
+    const tocLink = screen.getByRole("link", { name: "Why it matters" });
+    fireEvent.click(tocLink);
+    expect(scrollToSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "smooth" })
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "MCP & Tools" }));
     expect(screen.getByRole("heading", { name: "MCP tools reference" })).toBeInTheDocument();

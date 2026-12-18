@@ -16,10 +16,12 @@ import {
   Key,
   List,
   MagnifyingGlass,
+  Moon,
   PlugsConnected,
   RocketLaunch,
   ShieldCheck,
   Stack,
+  Sun,
   TerminalWindow,
   Wrench,
   X,
@@ -35,6 +37,91 @@ import {
   type DocPage,
   type DocTabId,
 } from "./docs-data";
+
+const DOCS_THEMES = {
+  dark: {
+    shell: "bg-[#090a0d] text-[#f3f4f6]",
+    header: "border-[#181b22] bg-[#090a0d]/95",
+    subBorder: "border-[#14171e]",
+    border: "border-[#181b22]",
+    sidebarBg: "bg-[#090a0d]",
+    heading: "text-white",
+    subheading: "text-[#e5e7eb]",
+    body: "text-[#a1a8b4]",
+    muted: "text-[#8b919d]",
+    activeNav: "bg-[#171a22] font-medium text-white",
+    inactiveNav: "text-[#8b919d] hover:bg-[#111319] hover:text-[#e5e7eb]",
+    controlBtn:
+      "border-[#222631] bg-[#111319] text-[#d1d5db] hover:border-[#2b8bf2] hover:text-white",
+    searchBtn:
+      "border-[#1f232c] bg-[#101218] text-[#7c8391] hover:border-[#2e3442] hover:text-[#cbd5e1]",
+    kbd: "border-[#262b36] bg-[#161922] text-[#8b919d]",
+    card: "border-[#1d212a] bg-[#0e1015] hover:border-[#2b8bf2]",
+    codeWrap: "border-[#1e222b] bg-[#0e1015]",
+    codeHead: "border-[#1b1f27] bg-[#13161d]",
+    codeText: "text-[#e5e7eb]",
+    tableBorder: "border-[#1d212a]",
+    tableHead: "bg-[#12151c] text-[#d1d5db]",
+    tableBody: "divide-[#171a22] bg-[#0b0d12]",
+    tableCell0: "text-white",
+    tableCell: "text-[#9ca3af]",
+    calloutInfo: "border-[#1d4ed8]/40 bg-[#172554]/25",
+    calloutWarn: "border-[#7f1d1d]/60 bg-[#450a0a]/25",
+    calloutText: "text-[#cbd5e1]",
+    tocTrack: "border-[#1c2029]",
+    tocActive: "font-medium text-white",
+    tocIdle: "text-[#8b919d] hover:text-[#d1d5db]",
+    modalOverlay: "bg-black/70",
+    modalBox: "border-[#242936] bg-[#0f1218]",
+    modalBorder: "border-[#1d212a]",
+    modalHover: "hover:bg-[#171b24]",
+    gridLine: "rgba(255,255,255,0.04)",
+    badgeTag: "border-[#222631] bg-[#12151c] text-[#8b919d]",
+    kicker: "text-[#38bdf8]",
+  },
+  light: {
+    shell: "bg-white text-[#14161c]",
+    header: "border-[#e6e7ea] bg-white/95",
+    subBorder: "border-[#eceef2]",
+    border: "border-[#e6e7ea]",
+    sidebarBg: "bg-white",
+    heading: "text-[#14161c]",
+    subheading: "text-[#1f2937]",
+    body: "text-[#4b5563]",
+    muted: "text-[#6b7280]",
+    activeNav: "bg-[#eff6ff] font-medium text-[#14161c]",
+    inactiveNav: "text-[#6b7280] hover:bg-[#f4f5f7] hover:text-[#14161c]",
+    controlBtn:
+      "border-[#e6e7ea] bg-[#fafafa] text-[#14161c] hover:border-[#2b8bf2] hover:text-[#2b8bf2]",
+    searchBtn:
+      "border-[#e6e7ea] bg-[#f8f9fa] text-[#6b7280] hover:border-[#cfd4dc] hover:text-[#14161c]",
+    kbd: "border-[#e5e7eb] bg-white text-[#6b7280]",
+    card: "border-[#e6e7ea] bg-[#fafafa] hover:border-[#2b8bf2]",
+    codeWrap: "border-[#e6e7ea] bg-[#f8f9fb]",
+    codeHead: "border-[#e6e7ea] bg-[#f1f3f5]",
+    codeText: "text-[#14161c]",
+    tableBorder: "border-[#e6e7ea]",
+    tableHead: "bg-[#f4f5f7] text-[#14161c]",
+    tableBody: "divide-[#eceef2] bg-white",
+    tableCell0: "text-[#14161c]",
+    tableCell: "text-[#4b5563]",
+    calloutInfo: "border-[#93c5fd] bg-[#eff6ff]",
+    calloutWarn: "border-[#fca5a5] bg-[#fef2f2]",
+    calloutText: "text-[#374151]",
+    tocTrack: "border-[#e6e7ea]",
+    tocActive: "font-medium text-[#14161c]",
+    tocIdle: "text-[#6b7280] hover:text-[#14161c]",
+    modalOverlay: "bg-[#14161c]/40",
+    modalBox: "border-[#e6e7ea] bg-white",
+    modalBorder: "border-[#e6e7ea]",
+    modalHover: "hover:bg-[#f4f5f7]",
+    gridLine: "rgba(20,22,28,0.04)",
+    badgeTag: "border-[#e6e7ea] bg-[#f4f5f7] text-[#6b7280]",
+    kicker: "text-[#2b8bf2]",
+  },
+} as const;
+
+type ThemeTokens = (typeof DOCS_THEMES)["dark"] | (typeof DOCS_THEMES)["light"];
 
 function PageGlyph({ name }: { name: DocPage["iconName"] }) {
   const props = { size: 15, className: "shrink-0" };
@@ -82,10 +169,12 @@ function CodeBlock({
   title,
   lang,
   code,
+  theme,
 }: {
   title?: string;
   lang: string;
   code: string;
+  theme: ThemeTokens;
 }) {
   const [copied, setCopied] = React.useState(false);
 
@@ -100,18 +189,20 @@ function CodeBlock({
   };
 
   return (
-    <div className="my-4 overflow-hidden rounded-lg border border-[#1e222b] bg-[#0e1015]">
-      <div className="flex items-center justify-between border-b border-[#1b1f27] bg-[#13161d] px-3.5 py-2">
-        <span className="font-mono text-[11.5px] text-[#8b919d]">{title ?? lang}</span>
+    <div className={`my-4 overflow-hidden rounded-lg border ${theme.codeWrap}`}>
+      <div
+        className={`flex items-center justify-between border-b px-3.5 py-2 ${theme.codeHead}`}
+      >
+        <span className={`font-mono text-[11.5px] ${theme.muted}`}>{title ?? lang}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#252a35] bg-[#181c25] px-2 py-0.5 text-[11px] font-medium text-[#d1d5db] transition-colors hover:border-[#2b8bf2] hover:text-white"
+          className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium transition-colors ${theme.controlBtn}`}
         >
           {copied ? (
             <>
-              <Check size={12} className="text-[#34d399]" />
-              <span className="text-[#34d399]">Copied</span>
+              <Check size={12} className="text-[#16a34a]" />
+              <span className="text-[#16a34a]">Copied</span>
             </>
           ) : (
             <>
@@ -121,24 +212,26 @@ function CodeBlock({
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-[1.65] text-[#e5e7eb]">
+      <pre className={`overflow-x-auto p-4 font-mono text-[13px] leading-[1.65] ${theme.codeText}`}>
         <code>{code}</code>
       </pre>
     </div>
   );
 }
 
-function BlockRenderer({ block }: { block: DocBlock }) {
+function BlockRenderer({ block, theme }: { block: DocBlock; theme: ThemeTokens }) {
   if (block.kind === "p") {
-    return <p className="mt-3.5 text-[15.5px] leading-[1.7] text-[#a1a8b4]">{block.text}</p>;
+    return <p className={`mt-3.5 text-[15.5px] leading-[1.7] ${theme.body}`}>{block.text}</p>;
   }
 
   if (block.kind === "ul") {
     return (
-      <ul className="mt-3.5 space-y-2.5 pl-5 text-[15.5px] leading-[1.65] text-[#a1a8b4] list-disc marker:text-[#2b8bf2]">
+      <ul
+        className={`mt-3.5 list-disc space-y-2.5 pl-5 text-[15.5px] leading-[1.65] marker:text-[#2b8bf2] ${theme.body}`}
+      >
         {block.items.map((item, idx) => (
           <li key={idx}>
-            {item.lead ? <strong className="font-medium text-white">{item.lead} </strong> : null}
+            {item.lead ? <strong className={`font-medium ${theme.heading}`}>{item.lead} </strong> : null}
             <span>{item.text}</span>
           </li>
         ))}
@@ -147,48 +240,42 @@ function BlockRenderer({ block }: { block: DocBlock }) {
   }
 
   if (block.kind === "code") {
-    return <CodeBlock title={block.title} lang={block.lang} code={block.code} />;
+    return <CodeBlock title={block.title} lang={block.lang} code={block.code} theme={theme} />;
   }
 
   if (block.kind === "callout") {
-    const isWarn = block.tone === "warn";
+    const toneClass = block.tone === "warn" ? theme.calloutWarn : theme.calloutInfo;
     return (
-      <div
-        className={`my-5 rounded-lg border p-4 ${
-          isWarn
-            ? "border-[#7f1d1d]/60 bg-[#450a0a]/25 text-[#fecaca]"
-            : "border-[#1d4ed8]/40 bg-[#172554]/25 text-[#dbeafe]"
-        }`}
-      >
-        <p className="text-[13.5px] font-semibold text-white">{block.title}</p>
-        <p className="mt-1 text-[13.5px] leading-[1.6] text-[#cbd5e1]">{block.text}</p>
+      <div className={`my-5 rounded-lg border p-4 ${toneClass}`}>
+        <p className={`text-[13.5px] font-semibold ${theme.heading}`}>{block.title}</p>
+        <p className={`mt-1 text-[13.5px] leading-[1.6] ${theme.calloutText}`}>{block.text}</p>
       </div>
     );
   }
 
   return (
-    <div className="my-4 overflow-x-auto rounded-lg border border-[#1d212a]">
+    <div className={`my-4 overflow-x-auto rounded-lg border ${theme.tableBorder}`}>
       <table className="w-full border-collapse text-left text-[13.5px]">
-        <thead className="bg-[#12151c] text-[#d1d5db]">
+        <thead className={theme.tableHead}>
           <tr>
             {block.headers.map((header) => (
               <th
                 key={header}
-                className="border-b border-[#1d212a] px-3.5 py-2.5 font-medium"
+                className={`border-b px-3.5 py-2.5 font-medium ${theme.tableBorder}`}
               >
                 {header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#171a22] bg-[#0b0d12]">
+        <tbody className={`divide-y ${theme.tableBody}`}>
           {block.rows.map((row, rowIdx) => (
             <tr key={rowIdx}>
               {row.map((cell, cellIdx) => (
                 <td
                   key={cellIdx}
                   className={`px-3.5 py-2.5 align-top ${
-                    cellIdx === 0 ? "font-mono text-[12.5px] text-white" : "text-[#9ca3af]"
+                    cellIdx === 0 ? `font-mono text-[12.5px] ${theme.tableCell0}` : theme.tableCell
                   }`}
                 >
                   {cell}
@@ -203,12 +290,30 @@ function BlockRenderer({ block }: { block: DocBlock }) {
 }
 
 export function DocsShell() {
+  const [isLight, setIsLight] = React.useState(false);
   const [activeSlug, setActiveSlug] = React.useState<string>("introduction");
   const [activeHeading, setActiveHeading] = React.useState<string>("");
   const [pageCopied, setPageCopied] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+
+  const isManualScrollingRef = React.useRef<boolean>(false);
+  const manualLockTimerRef = React.useRef<number | null>(null);
+  const tocLinkRefs = React.useRef<Record<string, HTMLAnchorElement | null>>({});
+  const tocIndicatorRef = React.useRef<HTMLSpanElement | null>(null);
+
+  const lockScrollspyBriefly = React.useCallback(() => {
+    isManualScrollingRef.current = true;
+    if (manualLockTimerRef.current !== null) {
+      window.clearTimeout(manualLockTimerRef.current);
+    }
+    manualLockTimerRef.current = window.setTimeout(() => {
+      isManualScrollingRef.current = false;
+    }, 700);
+  }, []);
+
+  const theme = isLight ? DOCS_THEMES.light : DOCS_THEMES.dark;
 
   const currentIdx = Math.max(
     0,
@@ -232,6 +337,47 @@ export function DocsShell() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // Live scrollspy updating the active heading in "On this page" while scrolling.
+  React.useEffect(() => {
+    const sections = currentPage.sections;
+    if (sections.length === 0) return;
+
+    const updateFromScroll = () => {
+      if (isManualScrollingRef.current) return;
+
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 28;
+      if (atBottom && sections.length > 1) {
+        const lastId = sections[sections.length - 1]!.id;
+        setActiveHeading((prev) => (prev === lastId ? prev : lastId));
+        return;
+      }
+
+      let currentId = sections[0]!.id;
+      for (const sec of sections) {
+        const el = document.getElementById(sec.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 165) {
+          currentId = sec.id;
+        }
+      }
+      setActiveHeading((prev) => (prev === currentId ? prev : currentId));
+    };
+
+    window.addEventListener("scroll", updateFromScroll, { passive: true });
+    return () => window.removeEventListener("scroll", updateFromScroll);
+  }, [currentPage]);
+
+  // Smoothly slide the active blue bar inside "On this page" directly via DOM transform.
+  React.useEffect(() => {
+    const linkEl = tocLinkRefs.current[resolvedHeading];
+    const barEl = tocIndicatorRef.current;
+    if (!linkEl || !barEl) return;
+    barEl.style.transform = `translateY(${linkEl.offsetTop}px)`;
+    barEl.style.height = `${linkEl.offsetHeight}px`;
+  }, [resolvedHeading, currentPage]);
 
   const searchResults = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -262,12 +408,27 @@ export function DocsShell() {
     setSearchOpen(false);
     setSearchQuery("");
     if (sectionId) {
+      lockScrollspyBriefly();
       window.setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
-        setActiveHeading(sectionId);
+        const el = document.getElementById(sectionId);
+        if (el) {
+          const y = el.getBoundingClientRect().top + window.scrollY - 118;
+          window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+        }
       }, 60);
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleTocClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    e.preventDefault();
+    lockScrollspyBriefly();
+    setActiveHeading(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY - 118;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
     }
   };
 
@@ -283,25 +444,27 @@ export function DocsShell() {
 
   return (
     <div
-      className="min-h-screen bg-[#090a0d] text-[#f3f4f6] selection:bg-[#2b8bf2]/30"
+      className={`min-h-screen transition-colors duration-200 selection:bg-[#2b8bf2]/30 ${theme.shell}`}
       style={{ fontFamily: 'var(--font-inter-tight), "Helvetica Neue", Arial, sans-serif' }}
     >
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-[#181b22] bg-[#090a0d]/95 backdrop-blur">
+      <header className={`sticky top-0 z-30 border-b backdrop-blur transition-colors ${theme.header}`}>
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 lg:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label="Toggle docs navigation"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#222631] text-[#a1a8b4] hover:text-white lg:hidden"
+              className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border transition-colors lg:hidden ${theme.controlBtn}`}
             >
               {mobileNavOpen ? <X size={16} /> : <List size={16} />}
             </button>
             <Link href="/" className="inline-flex items-center gap-2 text-[17px] font-semibold">
-              <OryoLogo size={26} className="brightness-0 invert" />
-              <span className="tracking-[-0.02em] text-white">Oryo</span>
-              <span className="rounded border border-[#222631] bg-[#12151c] px-1.5 py-0.5 text-[11px] font-medium text-[#8b919d]">
+              <OryoLogo size={26} className={isLight ? "" : "brightness-0 invert"} />
+              <span className={`tracking-[-0.02em] ${theme.heading}`}>Oryo</span>
+              <span
+                className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${theme.badgeTag}`}
+              >
                 docs
               </span>
             </Link>
@@ -311,22 +474,32 @@ export function DocsShell() {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search documentation"
-            className="hidden w-full max-w-[340px] cursor-pointer items-center justify-between rounded-lg border border-[#1f232c] bg-[#101218] px-3 py-1.5 text-[13px] text-[#7c8391] transition-colors hover:border-[#2e3442] hover:text-[#cbd5e1] sm:flex"
+            className={`hidden w-full max-w-[340px] cursor-pointer items-center justify-between rounded-lg border px-3 py-1.5 text-[13px] transition-colors sm:flex ${theme.searchBtn}`}
           >
             <span className="inline-flex items-center gap-2">
               <MagnifyingGlass size={14} />
               <span>Search...</span>
             </span>
-            <kbd className="rounded border border-[#262b36] bg-[#161922] px-1.5 py-0.5 font-mono text-[10.5px] text-[#8b919d]">
+            <kbd className={`rounded border px-1.5 py-0.5 font-mono text-[10.5px] ${theme.kbd}`}>
               ⌘K
             </kbd>
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsLight((prev) => !prev)}
+              aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
+              title={isLight ? "Switch to dark mode" : "Switch to light mode"}
+              className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border transition-colors ${theme.controlBtn}`}
+            >
+              {isLight ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
+
             <a
               href="/SKILL.md"
               download="SKILL.md"
-              className="hidden rounded-md border border-[#222631] bg-[#111319] px-3 py-1.5 text-[12.5px] font-medium text-[#d1d5db] transition-colors hover:border-[#303646] hover:text-white md:inline-flex"
+              className={`hidden rounded-md border px-3 py-1.5 text-[12.5px] font-medium transition-colors md:inline-flex ${theme.controlBtn}`}
             >
               Download skills.md
             </a>
@@ -334,7 +507,7 @@ export function DocsShell() {
               href="https://github.com/ayushkumar2601/Oryo"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md border border-[#222631] px-3 py-1.5 text-[12.5px] font-medium text-[#d1d5db] transition-colors hover:border-[#303646] hover:text-white"
+              className={`rounded-md border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${theme.controlBtn}`}
             >
               GitHub
             </a>
@@ -349,7 +522,9 @@ export function DocsShell() {
         </div>
 
         {/* Top Category Tabs */}
-        <div className="mx-auto flex max-w-[1440px] items-center gap-6 overflow-x-auto border-t border-[#14171e] px-4 lg:px-6">
+        <div
+          className={`mx-auto flex max-w-[1440px] items-center gap-6 overflow-x-auto border-t px-4 lg:px-6 ${theme.subBorder}`}
+        >
           {TOP_TABS.map((tab) => {
             const isActive = currentPage.tab === tab.id;
             return (
@@ -359,8 +534,8 @@ export function DocsShell() {
                 onClick={() => handleSelectPage(tab.defaultSlug)}
                 className={`inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 py-2.5 text-[13.5px] font-medium transition-colors ${
                   isActive
-                    ? "border-[#2b8bf2] text-white"
-                    : "border-transparent text-[#8b919d] hover:text-[#d1d5db]"
+                    ? `border-[#2b8bf2] ${theme.heading}`
+                    : `border-transparent ${theme.muted}`
                 }`}
               >
                 <TabGlyph id={tab.id} />
@@ -377,14 +552,14 @@ export function DocsShell() {
         <aside
           className={`${
             mobileNavOpen ? "block" : "hidden"
-          } border-b border-[#181b22] bg-[#090a0d] px-4 py-6 lg:sticky lg:top-[101px] lg:block lg:h-[calc(100vh-101px)] lg:overflow-y-auto lg:border-r lg:border-b-0`}
+          } border-b px-4 py-6 lg:sticky lg:top-[101px] lg:block lg:h-[calc(100vh-101px)] lg:overflow-y-auto lg:border-r lg:border-b-0 ${theme.border} ${theme.sidebarBg}`}
         >
           <nav aria-label="Documentation sidebar" className="space-y-6">
             {DOC_GROUPS.map((group) => {
               const items = DOC_PAGES.filter((p) => p.group === group);
               return (
                 <div key={group}>
-                  <p className="px-2.5 text-[12px] font-semibold text-white">{group}</p>
+                  <p className={`px-2.5 text-[12px] font-semibold ${theme.heading}`}>{group}</p>
                   <ul className="mt-2 space-y-1">
                     {items.map((item) => {
                       const active = item.slug === currentPage.slug;
@@ -394,9 +569,7 @@ export function DocsShell() {
                             type="button"
                             onClick={() => handleSelectPage(item.slug)}
                             className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] transition-colors ${
-                              active
-                                ? "bg-[#171a22] font-medium text-white"
-                                : "text-[#8b919d] hover:bg-[#111319] hover:text-[#e5e7eb]"
+                              active ? theme.activeNav : theme.inactiveNav
                             }`}
                           >
                             <PageGlyph name={item.iconName} />
@@ -417,10 +590,9 @@ export function DocsShell() {
           {/* Subtle grid backdrop behind page header */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-56 opacity-40"
+            className="pointer-events-none absolute inset-x-0 top-0 h-56 opacity-60"
             style={{
-              backgroundImage:
-                "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
+              backgroundImage: `linear-gradient(to right, ${theme.gridLine} 1px, transparent 1px), linear-gradient(to bottom, ${theme.gridLine} 1px, transparent 1px)`,
               backgroundSize: "34px 34px",
               maskImage: "linear-gradient(to bottom, black 30%, transparent 100%)",
               WebkitMaskImage: "linear-gradient(to bottom, black 30%, transparent 100%)",
@@ -428,22 +600,24 @@ export function DocsShell() {
           />
 
           <div className="relative mx-auto max-w-[760px]">
-            <p className="text-[13px] font-medium text-[#38bdf8]">{currentPage.group}</p>
+            <p className={`text-[13px] font-medium ${theme.kicker}`}>{currentPage.group}</p>
 
             <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-              <h1 className="text-[32px] font-semibold tracking-[-0.03em] text-white md:text-[36px]">
+              <h1
+                className={`text-[32px] font-semibold tracking-[-0.03em] md:text-[36px] ${theme.heading}`}
+              >
                 {currentPage.title}
               </h1>
 
               <button
                 type="button"
                 onClick={handleCopyPage}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#222631] bg-[#111319] px-3 py-1.5 text-[12.5px] font-medium text-[#e5e7eb] transition-colors hover:border-[#2b8bf2] hover:text-white"
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${theme.controlBtn}`}
               >
                 {pageCopied ? (
                   <>
-                    <Check size={14} className="text-[#34d399]" />
-                    <span className="text-[#34d399]">Copied</span>
+                    <Check size={14} className="text-[#16a34a]" />
+                    <span className="text-[#16a34a]">Copied</span>
                   </>
                 ) : (
                   <>
@@ -454,41 +628,43 @@ export function DocsShell() {
               </button>
             </div>
 
-            <p className="mt-3 text-[16.5px] leading-[1.6] text-[#9ca3af]">
+            <p className={`mt-3 text-[16.5px] leading-[1.6] ${theme.body}`}>
               {currentPage.subtitle}
             </p>
 
-            <div className="mt-8 space-y-10 border-t border-[#181b22] pt-8">
+            <div className={`mt-8 space-y-10 border-t pt-8 ${theme.border}`}>
               {currentPage.sections.map((section) => (
                 <section key={section.id} id={section.id} className="scroll-mt-28">
-                  <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-white">
+                  <h2
+                    className={`text-[22px] font-semibold tracking-[-0.02em] ${theme.heading}`}
+                  >
                     {section.heading}
                   </h2>
                   {section.subheading ? (
-                    <h3 className="mt-3 text-[16px] font-semibold text-[#e5e7eb]">
+                    <h3 className={`mt-3 text-[16px] font-semibold ${theme.subheading}`}>
                       {section.subheading}
                     </h3>
                   ) : null}
                   {section.blocks.map((block, bIdx) => (
-                    <BlockRenderer key={bIdx} block={block} />
+                    <BlockRenderer key={bIdx} block={block} theme={theme} />
                   ))}
                 </section>
               ))}
             </div>
 
             {/* Previous / Next Navigation */}
-            <div className="mt-14 grid grid-cols-1 gap-3 border-t border-[#181b22] pt-6 sm:grid-cols-2">
+            <div className={`mt-14 grid grid-cols-1 gap-3 border-t pt-6 sm:grid-cols-2 ${theme.border}`}>
               {prevPage ? (
                 <button
                   type="button"
                   onClick={() => handleSelectPage(prevPage.slug)}
-                  className="flex cursor-pointer flex-col items-start rounded-lg border border-[#1d212a] bg-[#0e1015] p-4 text-left transition-colors hover:border-[#2b8bf2]"
+                  className={`flex cursor-pointer flex-col items-start rounded-lg border p-4 text-left transition-colors ${theme.card}`}
                 >
-                  <span className="inline-flex items-center gap-1 text-[12px] text-[#8b919d]">
+                  <span className={`inline-flex items-center gap-1 text-[12px] ${theme.muted}`}>
                     <ArrowLeft size={12} />
                     Previous
                   </span>
-                  <span className="mt-1 text-[14.5px] font-medium text-white">
+                  <span className={`mt-1 text-[14.5px] font-medium ${theme.heading}`}>
                     {prevPage.title}
                   </span>
                 </button>
@@ -500,13 +676,13 @@ export function DocsShell() {
                 <button
                   type="button"
                   onClick={() => handleSelectPage(nextPage.slug)}
-                  className="flex cursor-pointer flex-col items-end rounded-lg border border-[#1d212a] bg-[#0e1015] p-4 text-right transition-colors hover:border-[#2b8bf2]"
+                  className={`flex cursor-pointer flex-col items-end rounded-lg border p-4 text-right transition-colors ${theme.card}`}
                 >
-                  <span className="inline-flex items-center gap-1 text-[12px] text-[#8b919d]">
+                  <span className={`inline-flex items-center gap-1 text-[12px] ${theme.muted}`}>
                     Next
                     <ArrowRight size={12} />
                   </span>
-                  <span className="mt-1 text-[14.5px] font-medium text-white">
+                  <span className={`mt-1 text-[14.5px] font-medium ${theme.heading}`}>
                     {nextPage.title}
                   </span>
                 </button>
@@ -515,67 +691,76 @@ export function DocsShell() {
           </div>
         </main>
 
-        {/* Right Sticky Table of Contents */}
+        {/* Right Sticky Table of Contents with Animated Scroll Indicator */}
         <aside className="hidden xl:sticky xl:top-[101px] xl:block xl:h-[calc(100vh-101px)] xl:overflow-y-auto xl:px-5 xl:py-10">
-          <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#e5e7eb]">
+          <div className={`flex items-center gap-2 text-[12.5px] font-medium ${theme.subheading}`}>
             <List size={14} />
             <span>On this page</span>
           </div>
-          <ul className="mt-3 space-y-2 border-l border-[#1c2029]">
-            {currentPage.sections.map((section) => {
-              const isCurrent = resolvedHeading === section.id;
-              return (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    onClick={() => setActiveHeading(section.id)}
-                    className={`block border-l-2 -ml-px pl-3 text-[13px] transition-colors ${
-                      isCurrent
-                        ? "border-[#2b8bf2] font-medium text-white"
-                        : "border-transparent text-[#8b919d] hover:text-[#d1d5db]"
-                    }`}
-                  >
-                    {section.heading}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          <div className={`relative mt-3 border-l ${theme.tocTrack}`}>
+            <span
+              ref={tocIndicatorRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 -left-px w-[2px] bg-[#2b8bf2] transition-all duration-300 ease-out"
+              style={{ height: 22 }}
+            />
+            <ul className="space-y-2">
+              {currentPage.sections.map((section) => {
+                const isCurrent = resolvedHeading === section.id;
+                return (
+                  <li key={section.id}>
+                    <a
+                      ref={(el) => {
+                        tocLinkRefs.current[section.id] = el;
+                      }}
+                      href={`#${section.id}`}
+                      onClick={(e) => handleTocClick(e, section.id)}
+                      className={`block pl-3 text-[13px] leading-[1.45] transition-colors ${
+                        isCurrent ? theme.tocActive : theme.tocIdle
+                      }`}
+                    >
+                      {section.heading}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </aside>
       </div>
 
       {/* Search Modal */}
       {searchOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-24 backdrop-blur-xs"
+          className={`fixed inset-0 z-50 flex items-start justify-center px-4 pt-24 backdrop-blur-xs ${theme.modalOverlay}`}
           onClick={() => setSearchOpen(false)}
         >
           <div
-            className="w-full max-w-[540px] overflow-hidden rounded-xl border border-[#242936] bg-[#0f1218] shadow-2xl"
+            className={`w-full max-w-[540px] overflow-hidden rounded-xl border shadow-2xl ${theme.modalBox}`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-2.5 border-b border-[#1d212a] px-4 py-3">
-              <MagnifyingGlass size={16} className="text-[#8b919d]" />
+            <div className={`flex items-center gap-2.5 border-b px-4 py-3 ${theme.modalBorder}`}>
+              <MagnifyingGlass size={16} className={theme.muted} />
               <input
                 type="text"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search documentation, CLI flags, MCP tools..."
-                className="w-full bg-transparent text-[14px] text-white placeholder-[#6b7280] focus:outline-none"
+                className={`w-full bg-transparent text-[14px] focus:outline-none ${theme.heading}`}
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="rounded border border-[#262b36] px-1.5 py-0.5 font-mono text-[10.5px] text-[#8b919d] hover:text-white"
+                className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10.5px] ${theme.kbd}`}
               >
                 ESC
               </button>
             </div>
             <div className="max-h-[340px] overflow-y-auto p-2">
               {searchResults.length === 0 ? (
-                <p className="px-3 py-6 text-center text-[13px] text-[#8b919d]">
+                <p className={`px-3 py-6 text-center text-[13px] ${theme.muted}`}>
                   No matching docs found.
                 </p>
               ) : (
@@ -584,14 +769,14 @@ export function DocsShell() {
                     key={page.slug}
                     type="button"
                     onClick={() => handleSelectPage(page.slug)}
-                    className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[#171b24]"
+                    className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${theme.modalHover}`}
                   >
-                    <div className="mt-0.5 text-[#38bdf8]">
+                    <div className={`mt-0.5 ${theme.kicker}`}>
                       <PageGlyph name={page.iconName} />
                     </div>
                     <div>
-                      <p className="text-[13.5px] font-medium text-white">{page.title}</p>
-                      <p className="text-[12px] text-[#8b919d]">{page.subtitle}</p>
+                      <p className={`text-[13.5px] font-medium ${theme.heading}`}>{page.title}</p>
+                      <p className={`text-[12px] ${theme.muted}`}>{page.subtitle}</p>
                     </div>
                   </button>
                 ))
