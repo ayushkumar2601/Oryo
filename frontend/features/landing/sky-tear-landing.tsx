@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 
 import { OryoLogo } from "@/components/oryo-logo";
 import { InstallTerminalSection } from "./apple-terminal";
@@ -150,6 +151,9 @@ export function SkyTearLanding() {
               </div>
 
               <div className="ht-nav-right">
+                <Link href="/docs" className="ht-signin-link">
+                  Docs
+                </Link>
                 <a
                   href="https://github.com/ayushkumar2601/Oryo"
                   target="_blank"
@@ -196,6 +200,13 @@ export function SkyTearLanding() {
                 >
                   CLI, MCP &amp; SKILL.md
                 </a>
+                <Link
+                  href="/docs"
+                  onClick={() => setMenuOpen(false)}
+                  className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
+                >
+                  Docs
+                </Link>
                 <a
                   href="https://github.com/ayushkumar2601/Oryo"
                   target="_blank"
@@ -517,6 +528,10 @@ export function SkyTearLanding() {
             <a href="#install-terminal" className="hover:text-[#14161c]">
               Terminal Setup
             </a>
+            <span>·</span>
+            <Link href="/docs" className="hover:text-[#14161c]">
+              Docs
+            </Link>
             <span>·</span>
             <a
               href="https://github.com/ayushkumar2601/Oryo"

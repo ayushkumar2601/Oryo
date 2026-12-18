@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { LANDING_ASSETS } from "./landing-data";
 
 const KEY_ROWS = [
@@ -169,14 +171,12 @@ export function SkillsCtaSection() {
               Download skills.md
             </a>
 
-            <a
-              href="https://github.com/ayushkumar2601/Oryo#readme"
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/docs"
               className="inline-flex h-[46px] items-center justify-center rounded-xl border border-[#e6e7ea] bg-white px-6 text-[15px] font-medium text-[#14161c] shadow-[0_2px_10px_rgba(20,22,28,0.06)] transition-colors hover:border-[#cfd4dc] hover:bg-[#fafafa]"
             >
               Read Documentation
-            </a>
+            </Link>
           </div>
         </div>
       </div>

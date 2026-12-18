@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DocsShell } from "@/features/docs/docs-shell";
 import { InstallTerminalSection } from "@/features/landing/apple-terminal";
 import { SkyTearLanding } from "@/features/landing/sky-tear-landing";
 
@@ -108,10 +109,10 @@ describe("Landing terminal & one-pager", () => {
     expect(downloadLink).toHaveAttribute("download", "SKILL.md");
 
     const docsLink = screen.getByRole("link", { name: "Read Documentation" });
-    expect(docsLink).toHaveAttribute(
-      "href",
-      "https://github.com/ayushkumar2601/Oryo#readme"
-    );
+    expect(docsLink).toHaveAttribute("href", "/docs");
+
+    const topDocsLink = screen.getAllByRole("link", { name: "Docs" })[0];
+    expect(topDocsLink).toHaveAttribute("href", "/docs");
 
     expect(screen.getByLabelText("Claude Code")).toBeInTheDocument();
     expect(screen.getByLabelText("Kiro")).toBeInTheDocument();
@@ -128,5 +129,19 @@ describe("Landing terminal & one-pager", () => {
     expect(screen.getAllByText("Cursor").length).toBeGreaterThan(0);
     expect(screen.getAllByText("VS Code").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Windsurf").length).toBeGreaterThan(0);
+  });
+
+  it("renders /docs portal, switches tabs/pages, and copies markdown page", () => {
+    window.scrollTo = vi.fn();
+    render(<DocsShell />);
+
+    expect(screen.getByRole("heading", { name: "Introduction" })).toBeInTheDocument();
+    expect(screen.getByText("On this page")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "MCP & Tools" }));
+    expect(screen.getByRole("heading", { name: "MCP tools reference" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy page" }));
+    expect(navigator.clipboard.writeText).toHaveBeenCalled();
   });
 });
