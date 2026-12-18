@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { OryoLogo } from "@/components/oryo-logo";
 import { InstallTerminalSection } from "./apple-terminal";
+import { SkillsCtaSection } from "./skills-cta-section";
 import {
   AntigravityMark,
   ClaudeMark,
@@ -293,9 +294,8 @@ export function SkyTearLanding() {
                 <div
                   onMouseEnter={() => setAutoPaused(true)}
                   onMouseLeave={() => setAutoPaused(false)}
-                  className={`ht-reveal relative grid h-[52px] w-full max-w-[580px] grid-cols-4 bg-[#2b8bf2] p-[6px] ${
-                    featuresVisible ? "ht-reveal-visible" : ""
-                  }`}
+                  className={`ht-reveal relative grid h-[52px] w-full max-w-[580px] grid-cols-4 bg-[#2b8bf2] p-[6px] ${featuresVisible ? "ht-reveal-visible" : ""
+                    }`}
                 >
                   <div
                     aria-hidden="true"
@@ -313,17 +313,15 @@ export function SkyTearLanding() {
                         key={tab.id}
                         type="button"
                         onClick={() => selectTab(idx, true)}
-                        className={`relative z-10 flex items-center justify-center text-[14px] font-medium transition-colors duration-300 ${
-                          isActive ? "text-[#14161c]" : "text-white"
-                        }`}
+                        className={`relative z-10 flex items-center justify-center text-[14px] font-medium transition-colors duration-300 ${isActive ? "text-[#14161c]" : "text-white"
+                          }`}
                       >
                         {tab.label}
                         {isActive && !autoStopped ? (
                           <span
                             key={`prog-${activeTabIdx}`}
-                            className={`ht-tab-progress absolute right-3 bottom-[3px] left-3 h-[2px] bg-[#2b8bf2] ${
-                              autoPaused ? "ht-tab-progress-paused" : ""
-                            }`}
+                            className={`ht-tab-progress absolute right-3 bottom-[3px] left-3 h-[2px] bg-[#2b8bf2] ${autoPaused ? "ht-tab-progress-paused" : ""
+                              }`}
                           />
                         ) : null}
                       </button>
@@ -354,9 +352,8 @@ export function SkyTearLanding() {
               </div>
 
               <div
-                className={`ht-reveal ht-feature-items-grid mt-12 grid max-w-[560px] grid-cols-2 gap-x-8 gap-y-7 pt-6 ${
-                  featuresVisible ? "ht-reveal-visible" : ""
-                }`}
+                className={`ht-reveal ht-feature-items-grid mt-12 grid max-w-[560px] grid-cols-2 gap-x-8 gap-y-7 pt-6 ${featuresVisible ? "ht-reveal-visible" : ""
+                  }`}
                 style={{ transitionDelay: "140ms" }}
               >
                 {currentTab.items.map((item, idx) => (
@@ -375,9 +372,8 @@ export function SkyTearLanding() {
             </div>
 
             <div
-              className={`ht-reveal relative overflow-hidden ${
-                featuresVisible ? "ht-reveal-visible" : ""
-              }`}
+              className={`ht-reveal relative overflow-hidden ${featuresVisible ? "ht-reveal-visible" : ""
+                }`}
               style={{
                 minHeight: "clamp(340px, 37.5vw, 540px)",
                 transitionDelay: "210ms",
@@ -461,6 +457,9 @@ export function SkyTearLanding() {
 
         {/* Terminal & MCP Setup */}
         <InstallTerminalSection />
+
+        {/* Skills.md Download CTA */}
+        <SkillsCtaSection />
 
         {/* Night Split Band (right above footer) */}
         <section id="handoff-band" className="w-full">

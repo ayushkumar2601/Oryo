@@ -94,11 +94,32 @@ describe("Landing terminal & one-pager", () => {
       (el) => el.id || el.tagName.toLowerCase()
     );
     const termIdx = sections.indexOf("install-terminal");
+    const skillsIdx = sections.indexOf("skills-download");
     const handoffIdx = sections.indexOf("handoff-band");
     const footerIdx = sections.indexOf("footer");
     expect(termIdx).toBeGreaterThan(-1);
-    expect(handoffIdx).toBeGreaterThan(termIdx);
+    expect(skillsIdx).toBeGreaterThan(termIdx);
+    expect(handoffIdx).toBeGreaterThan(skillsIdx);
     expect(footerIdx).toBeGreaterThan(handoffIdx);
+
+    expect(screen.getByText("Let's give your agents infinite memory.")).toBeInTheDocument();
+    const downloadLink = screen.getByRole("link", { name: "Download skills.md" });
+    expect(downloadLink).toHaveAttribute("href", "/SKILL.md");
+    expect(downloadLink).toHaveAttribute("download", "SKILL.md");
+
+    const docsLink = screen.getByRole("link", { name: "Read Documentation" });
+    expect(docsLink).toHaveAttribute(
+      "href",
+      "https://github.com/ayushkumar2601/Oryo#readme"
+    );
+
+    expect(screen.getByLabelText("Claude Code")).toBeInTheDocument();
+    expect(screen.getByLabelText("Kiro")).toBeInTheDocument();
+    expect(screen.getByLabelText("Antigravity")).toBeInTheDocument();
+    expect(screen.getByLabelText("Codex")).toBeInTheDocument();
+    expect(screen.getAllByText("Cursor").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("VS Code").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Windsurf").length).toBeGreaterThan(0);
 
     expect(screen.getByLabelText("Claude Code")).toBeInTheDocument();
     expect(screen.getByLabelText("Kiro")).toBeInTheDocument();
