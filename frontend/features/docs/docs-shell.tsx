@@ -282,7 +282,10 @@ export function DocsShell() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090a0d] text-[#f3f4f6] selection:bg-[#2b8bf2]/30">
+    <div
+      className="min-h-screen bg-[#090a0d] text-[#f3f4f6] selection:bg-[#2b8bf2]/30"
+      style={{ fontFamily: 'var(--font-inter-tight), "Helvetica Neue", Arial, sans-serif' }}
+    >
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 border-b border-[#181b22] bg-[#090a0d]/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 lg:px-6">

@@ -349,10 +349,10 @@ export function InstallTerminalSection() {
               Terminal &amp; MCP Setup
             </p>
             <h2
-              className="ht-serif mt-1.5 text-[#14161c]"
+              className="mt-1.5 font-semibold text-[#14161c]"
               style={{
                 fontSize: "clamp(28px, 2.8vw, 40px)",
-                lineHeight: 1.04,
+                lineHeight: 1.08,
                 letterSpacing: "-0.03em",
               }}
             >
