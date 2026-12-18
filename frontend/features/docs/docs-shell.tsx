@@ -106,7 +106,7 @@ function CodeBlock({
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded border border-[#252a35] bg-[#181c25] px-2 py-0.5 text-[11px] font-medium text-[#d1d5db] transition-colors hover:border-[#2b8bf2] hover:text-white"
+          className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#252a35] bg-[#181c25] px-2 py-0.5 text-[11px] font-medium text-[#d1d5db] transition-colors hover:border-[#2b8bf2] hover:text-white"
         >
           {copied ? (
             <>
@@ -311,7 +311,7 @@ export function DocsShell() {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search documentation"
-            className="hidden w-full max-w-[340px] items-center justify-between rounded-lg border border-[#1f232c] bg-[#101218] px-3 py-1.5 text-[13px] text-[#7c8391] transition-colors hover:border-[#2e3442] hover:text-[#cbd5e1] sm:flex"
+            className="hidden w-full max-w-[340px] cursor-pointer items-center justify-between rounded-lg border border-[#1f232c] bg-[#101218] px-3 py-1.5 text-[13px] text-[#7c8391] transition-colors hover:border-[#2e3442] hover:text-[#cbd5e1] sm:flex"
           >
             <span className="inline-flex items-center gap-2">
               <MagnifyingGlass size={14} />
@@ -357,7 +357,7 @@ export function DocsShell() {
                 key={tab.id}
                 type="button"
                 onClick={() => handleSelectPage(tab.defaultSlug)}
-                className={`inline-flex shrink-0 items-center gap-2 border-b-2 py-2.5 text-[13.5px] font-medium transition-colors ${
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 py-2.5 text-[13.5px] font-medium transition-colors ${
                   isActive
                     ? "border-[#2b8bf2] text-white"
                     : "border-transparent text-[#8b919d] hover:text-[#d1d5db]"
@@ -393,7 +393,7 @@ export function DocsShell() {
                           <button
                             type="button"
                             onClick={() => handleSelectPage(item.slug)}
-                            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] transition-colors ${
+                            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] transition-colors ${
                               active
                                 ? "bg-[#171a22] font-medium text-white"
                                 : "text-[#8b919d] hover:bg-[#111319] hover:text-[#e5e7eb]"
@@ -438,7 +438,7 @@ export function DocsShell() {
               <button
                 type="button"
                 onClick={handleCopyPage}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#222631] bg-[#111319] px-3 py-1.5 text-[12.5px] font-medium text-[#e5e7eb] transition-colors hover:border-[#2b8bf2] hover:text-white"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#222631] bg-[#111319] px-3 py-1.5 text-[12.5px] font-medium text-[#e5e7eb] transition-colors hover:border-[#2b8bf2] hover:text-white"
               >
                 {pageCopied ? (
                   <>
@@ -482,7 +482,7 @@ export function DocsShell() {
                 <button
                   type="button"
                   onClick={() => handleSelectPage(prevPage.slug)}
-                  className="flex flex-col items-start rounded-lg border border-[#1d212a] bg-[#0e1015] p-4 text-left transition-colors hover:border-[#2b8bf2]"
+                  className="flex cursor-pointer flex-col items-start rounded-lg border border-[#1d212a] bg-[#0e1015] p-4 text-left transition-colors hover:border-[#2b8bf2]"
                 >
                   <span className="inline-flex items-center gap-1 text-[12px] text-[#8b919d]">
                     <ArrowLeft size={12} />
@@ -500,7 +500,7 @@ export function DocsShell() {
                 <button
                   type="button"
                   onClick={() => handleSelectPage(nextPage.slug)}
-                  className="flex flex-col items-end rounded-lg border border-[#1d212a] bg-[#0e1015] p-4 text-right transition-colors hover:border-[#2b8bf2]"
+                  className="flex cursor-pointer flex-col items-end rounded-lg border border-[#1d212a] bg-[#0e1015] p-4 text-right transition-colors hover:border-[#2b8bf2]"
                 >
                   <span className="inline-flex items-center gap-1 text-[12px] text-[#8b919d]">
                     Next

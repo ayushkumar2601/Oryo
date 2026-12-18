@@ -324,7 +324,7 @@ export function SkyTearLanding() {
                         key={tab.id}
                         type="button"
                         onClick={() => selectTab(idx, true)}
-                        className={`relative z-10 flex items-center justify-center text-[14px] font-medium transition-colors duration-300 ${isActive ? "text-[#14161c]" : "text-white"
+                        className={`relative z-10 flex cursor-pointer items-center justify-center text-[14px] font-medium transition-colors duration-300 ${isActive ? "text-[#14161c]" : "text-white"
                           }`}
                       >
                         {tab.label}

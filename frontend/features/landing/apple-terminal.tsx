@@ -255,7 +255,7 @@ export function InstallTerminalSection() {
                 type="button"
                 onClick={handleReplay}
                 aria-label="Replay terminal animation"
-                className="inline-flex items-center gap-1 rounded-md border border-[#30323a] bg-[#24252b] px-2 py-1 text-[11.5px] font-medium text-[#d4d4d8] transition-colors hover:border-[#3f424d] hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#30323a] bg-[#24252b] px-2 py-1 text-[11.5px] font-medium text-[#d4d4d8] transition-colors hover:border-[#3f424d] hover:text-white"
               >
                 <ArrowCounterClockwise size={13} />
                 <span className="hidden sm:inline">Replay</span>
@@ -264,7 +264,7 @@ export function InstallTerminalSection() {
                 type="button"
                 onClick={() => handleCopy("all", ALL_COMMANDS_TEXT)}
                 aria-label="Copy all setup commands"
-                className="inline-flex items-center gap-1 rounded-md border border-[#30323a] bg-[#24252b] px-2.5 py-1 text-[11.5px] font-medium text-[#e4e4e7] transition-colors hover:border-[#2b8bf2] hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#30323a] bg-[#24252b] px-2.5 py-1 text-[11.5px] font-medium text-[#e4e4e7] transition-colors hover:border-[#2b8bf2] hover:text-white"
               >
                 {copiedId === "all" ? (
                   <>
@@ -318,7 +318,7 @@ export function InstallTerminalSection() {
                       type="button"
                       onClick={() => handleCopy(line.id, `${line.verb}${line.rest}`)}
                       aria-label={`Copy ${line.verb}${line.rest}`}
-                      className="shrink-0 rounded border border-transparent p-1 text-[#71717a] opacity-70 transition-all group-hover:border-[#2e3038] group-hover:bg-[#1e1f24] group-hover:text-[#e4e4e7] group-hover:opacity-100"
+                      className="shrink-0 cursor-pointer rounded border border-transparent p-1 text-[#71717a] opacity-70 transition-all group-hover:border-[#2e3038] group-hover:bg-[#1e1f24] group-hover:text-[#e4e4e7] group-hover:opacity-100"
                     >
                       {copiedId === line.id ? (
                         <Check size={13} className="text-[#34d399]" />
@@ -380,7 +380,7 @@ export function InstallTerminalSection() {
                   <button
                     type="button"
                     onClick={() => handleCopy(`row-${item.id}`, item.command)}
-                    className="inline-flex shrink-0 items-center gap-1 border border-[#e6e7ea] bg-[#fafafa] px-2 py-0.5 text-[11.5px] font-medium text-[#14161c] transition-colors hover:border-[#2b8bf2] hover:text-[#2b8bf2]"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 border border-[#e6e7ea] bg-[#fafafa] px-2 py-0.5 text-[11.5px] font-medium text-[#14161c] transition-colors hover:border-[#2b8bf2] hover:text-[#2b8bf2]"
                   >
                     {copiedId === `row-${item.id}` ? (
                       <>
@@ -454,7 +454,7 @@ export function InstallTerminalSection() {
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded((prev) => !prev)}
-            className="flex w-full items-center justify-between border border-[#e6e7ea] bg-[#fafafa] px-3.5 py-2.5 text-[13px] font-medium text-[#14161c] transition-colors hover:border-[#2b8bf2] hover:text-[#2b8bf2]"
+            className="flex w-full cursor-pointer items-center justify-between border border-[#e6e7ea] bg-[#fafafa] px-3.5 py-2.5 text-[13px] font-medium text-[#14161c] transition-colors hover:border-[#2b8bf2] hover:text-[#2b8bf2]"
           >
             <span>
               {expanded ? "Show less" : "Show more · SKILL.md, oryo doctor & MCP details"}
