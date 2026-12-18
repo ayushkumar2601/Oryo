@@ -32,6 +32,8 @@ def test_mcp_subprocess_fails_closed_without_geniffy_key(tmp_path: Path) -> None
         for k, v in os.environ.items()
         if k not in {"GENIFFY_API_KEY", "GENIFFY_PROJECT_SPACE", "MEMORA_PROJECT_ID"}
     }
+    clean_env["HOME"] = str(tmp_path)
+    clean_env["ORYO_CREDENTIALS_FILE"] = str(tmp_path / "missing_credentials.env")
     proc = subprocess.run(
         [_PYTHON, "-m", "memora.mcp.server"],
         cwd=str(tmp_path),  # ensure root .env is not picked up
