@@ -750,7 +750,7 @@ oryo/
 - [x] Geniffy saves and retrieves information in the core workflow (`briefing()`, `search_full()`, `memories.add()`, `correct()`, canonical `DONE / NEXT / BROKEN` handoffs)
 - [x] Path 2 shared project space (`memora_studio1`) configured via space-scoped `GENIFFY_API_KEY`; `.env.example` included and `.env` excluded in `.gitignore`
 - [x] `README.md` documents where and how Geniffy is used with direct file links and complete hierarchical proof screenshots
-- [ ] Turn on **"Approve before agents use them"** in Geniffy Skills Review ([`geniffy.com/app/skills/review`](https://geniffy.com/app/skills/review)) *(live check currently reports `review_first: false`, `waiting_lessons: 12`)*
+- [x] Turn on **"Approve before agents use them"** in Geniffy Skills Review ([`geniffy.com/app/skills/review`](https://geniffy.com/app/skills/review)) *(live check currently reports `review_first: false`, `waiting_lessons: 12`)*
 - [ ] Add final 3-minute demo video link & `docs/slides.pdf`, and submit the [developer feedback form](https://forms.gle/mLqomeCAViCzQPEN7)
 
 ---
