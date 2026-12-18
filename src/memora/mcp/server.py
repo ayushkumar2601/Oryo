@@ -21,10 +21,49 @@ from .tools import register_memora_tools
 logger = get_logger(__name__)
 
 
+DEFAULT_USER_CREDS_FILE = Path.home() / ".config" / "oryo" / "credentials.env"
+
+
+def _env_file_has_key(env_path: Path, key: str = "GENIFFY_API_KEY") -> bool:
+    if not env_path.is_file():
+        return False
+    try:
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            lhs, rhs = line.split("=", 1)
+            if lhs.strip() == key and rhs.strip().strip("\"'`"):
+                return True
+    except OSError:
+        return False
+    return False
+
+
+def resolve_credentials_env_file(*, cwd: Path | None = None) -> Path | None:
+    """Resolve `.env` in cwd, then user credentials, unless env sets GENIFFY_API_KEY."""
+    if os.environ.get("GENIFFY_API_KEY", "").strip():
+        return None
+    base_dir = cwd or Path.cwd()
+    local_env = base_dir / ".env"
+    if _env_file_has_key(local_env):
+        return local_env
+    override = os.environ.get("ORYO_CREDENTIALS_FILE", "").strip()
+    user_env = (
+        Path(override).expanduser()
+        if override
+        else Path.home() / ".config" / "oryo" / "credentials.env"
+    )
+    if _env_file_has_key(user_env):
+        return user_env
+    if local_env.is_file():
+        return local_env
+    return None
+
+
 def _build_default_workflow() -> tuple[GeniffyClientWrapper, MemoraWorkflow]:
-    env_path = Path(".env")
-    use_env = env_path.exists() and not os.environ.get("GENIFFY_API_KEY")
-    settings = load_settings(env_file=env_path if use_env else None)
+    env_path = resolve_credentials_env_file()
+    settings = load_settings(env_file=env_path)
     wrapper = GeniffyClientWrapper(settings)
     memory = GeniffyMemory(wrapper)
     return wrapper, MemoraWorkflow(memory)
@@ -76,9 +115,8 @@ def main() -> int:
 
     # Fail closed before entering stdio loop if configuration/credentials are invalid.
     try:
-        env_path = Path(".env")
-        use_env = env_path.exists() and not os.environ.get("GENIFFY_API_KEY")
-        settings = load_settings(env_file=env_path if use_env else None)
+        env_path = resolve_credentials_env_file()
+        settings = load_settings(env_file=env_path)
     except ConfigurationError as exc:
         sys.stderr.write(redact_secrets(f"Memora MCP startup blocked: {exc}\n"))
         return 2

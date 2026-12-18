@@ -25,6 +25,9 @@ dependencies = [
 ]
 
 [project.scripts]
+oryo = "memora.cli.main:main"
+oryo-mcp = "memora.mcp.server:main"
+oryo-setup = "memora.cli.main:setup_entrypoint"
 memora-mcp = "memora.mcp.server:main"
 
 [project.optional-dependencies]
