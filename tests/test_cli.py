@@ -319,3 +319,53 @@ def test_shared_memory_skill_frontmatter_and_tools() -> None:
         assert tool_name in text
     assert "oryo init" in text
     assert "oryo doctor" in text
+
+
+def test_oryo_demo_fast_and_color_banner(
+    tmp_path: Path,
+    monkeypatch: MonkeyPatch,
+    capsys,
+) -> None:
+    monkeypatch.setenv("GENIFFY_API_KEY", _TEST_KEY)
+    monkeypatch.setenv("GENIFFY_PROJECT_SPACE", "team_oryo")
+    monkeypatch.setenv("MEMORA_PROJECT_ID", "team_oryo")
+    monkeypatch.setenv("ORYO_CREDENTIALS_FILE", str(tmp_path / "missing_creds.env"))
+    monkeypatch.setenv("FORCE_COLOR", "1")
+
+    class _FakeWrapper:
+        def __init__(self, _settings) -> None:
+            pass
+
+        def verify_auth(self) -> AuthStatus:
+            return AuthStatus(authenticated=True, space="team_oryo", limited=True)
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("memora.cli.main.GeniffyClientWrapper", _FakeWrapper)
+    monkeypatch.setattr(
+        "memora.cli.main.verify_geniffy_credentials",
+        lambda **_: (AuthStatus(authenticated=True, space="team_oryo", limited=True), None),
+    )
+
+    async def _fake_probe(_cmd: str, _args: list[str]) -> list[str]:
+        return [
+            "memora_start_session",
+            "memora_search_history",
+            "memora_record_finding",
+            "memora_correct_memory",
+            "memora_finish_session",
+        ]
+
+    monkeypatch.setattr("memora.cli.main._probe_mcp_tools", _fake_probe)
+
+    code = main(["demo", "--fast"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "\x1b[38;2;" in out
+    assert "ORYO CLI" in out
+    assert "STEP 1" in out
+    assert "STEP 4" in out
+    assert "memora_start_session" in out
+    assert _TEST_KEY not in out
+
