@@ -463,7 +463,7 @@ Backed by FastAPI + PostgreSQL 16 + Next.js 16 BFF proxy (`HttpOnly` JWT cookies
 
 ### Level 5 · Geniffy Cloud Memory Provider (`public/genify/*`)
 
-Direct verification inside the hosted Geniffy console (`geniffy.com/app/home`) showing live API traffic originating from Oryo’s scoped `memora_studio1` integration:
+Direct verification inside the hosted Geniffy console (`geniffy.com/app`) showing live API traffic and distilled coding skills, rules, and dead ends scoped to `memora_studio1`:
 
 <table>
   <tr>
@@ -474,6 +474,22 @@ Direct verification inside the hosted Geniffy console (`geniffy.com/app/home`) s
     <td width="50%">
       <img src="public/genify/g2.png" alt="Geniffy dashboard showing 358 calls, 492 memories, 125ms response time, GET /v1/findings and /v1/review" />
       <br /><sub><strong>5.2 Retrieval &amp; Review Telemetry (<code>g2.png</code>):</strong> Increased to <code>358</code> calls and <code>492</code> memories at <code>125 ms</code> median latency alongside live <code>GET /v1/findings</code>, <code>/v1/review</code>, and <code>/v1/me</code> calls.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="public/genify/genify-skills.png" alt="Geniffy Skills tab showing 3 learned coding skills extracted from memora_studio1" />
+      <br /><sub><strong>5.3 Distilled Coding Skills (<code>genify-skills.png</code>):</strong> <code>3</code> reusable skills synthesized from verified fixes across Testing and Database topics in <code>memora_studio1</code>.</sub>
+    </td>
+    <td width="50%">
+      <img src="public/genify/genify-rules.png" alt="Geniffy Rules tab showing 7 learned rules and lessons including worker.py atomic INSERT OR IGNORE" />
+      <br /><sub><strong>5.4 Learned Rules &amp; Lessons (<code>genify-rules.png</code>):</strong> <code>7</code> actionable rules/lessons including Oryo’s Kiro/Antigravity fix (<code>Claim events atomically with INSERT OR IGNORE and check rowcount</code>).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <img src="public/genify/genify-triednfailed.png" alt="Geniffy Tried and failed tab showing 2 dead ends recorded in memora_studio1" />
+      <br /><sub><strong>5.5 Tried &amp; Failed Catalog (<code>genify-triednfailed.png</code>):</strong> <code>2</code> documented dead ends (raising pool size / shortening idle timeout) with <em>Applies when</em> and <em>Why it did not work</em> explanations.</sub>
     </td>
   </tr>
 </table>
