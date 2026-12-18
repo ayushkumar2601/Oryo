@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { OryoLogo } from "@/components/oryo-logo";
+import { InstallTerminalSection } from "./apple-terminal";
 import { WordmarkCell } from "./brand-wordmarks";
 import "./landing.css";
 import {
@@ -151,8 +152,7 @@ export function SkyTearLanding() {
                   GitHub
                 </a>
                 <a
-                  href="#features"
-                  onClick={() => selectTab(0, true)}
+                  href="#install-terminal"
                   className="ht-cta-blue ht-sharp"
                 >
                   Install Guide
@@ -173,17 +173,7 @@ export function SkyTearLanding() {
                   }}
                   className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
                 >
-                  Quick Install (CLI &amp; Skill)
-                </a>
-                <a
-                  href="#features"
-                  onClick={() => {
-                    selectTab(1, true);
-                    setMenuOpen(false);
-                  }}
-                  className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
-                >
-                  MCP Tools &amp; Workflow
+                  Workflow &amp; Tabs
                 </a>
                 <a
                   href="#handoff-band"
@@ -191,6 +181,13 @@ export function SkyTearLanding() {
                   className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
                 >
                   Cross-Agent Handoff
+                </a>
+                <a
+                  href="#install-terminal"
+                  onClick={() => setMenuOpen(false)}
+                  className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
+                >
+                  CLI, MCP &amp; SKILL.md
                 </a>
                 <a
                   href="https://github.com/ayushkumar2601/Oryo"
@@ -352,10 +349,12 @@ export function SkyTearLanding() {
                 {currentTab.items.map((item, idx) => (
                   <div
                     key={item.label}
-                    className={`ht-tab-copy space-y-1.5 ${isSwapping ? "ht-tab-copy-swapping" : ""}`}
+                    className={`ht-tab-copy min-w-0 space-y-1.5 break-words ${isSwapping ? "ht-tab-copy-swapping" : ""}`}
                   >
                     <FeatureLineIcon index={idx} />
-                    <p className="text-[16.5px] font-medium text-[#14161c]">{item.label}</p>
+                    <p className="break-words text-[16.5px] font-medium text-[#14161c]">
+                      {item.label}
+                    </p>
                     <p className="text-[14px] text-[#7b7f8a]">{item.description}</p>
                   </div>
                 ))}
@@ -480,20 +479,19 @@ export function SkyTearLanding() {
                 <p className="max-w-[360px] text-[15.5px] leading-[1.45] text-white">
                   Save findings in Kiro, switch tools without losing state, and continue cleanly in Antigravity — backed by Geniffy.
                 </p>
-                <a
-                  href="#features"
-                  onClick={() => selectTab(0, true)}
-                  className="ht-cta-white"
-                >
-                  Get Started
+                <a href="#install-terminal" className="ht-cta-white">
+                  Install &amp; Setup
                 </a>
               </div>
             </div>
           </TearShaderCanvas>
         </section>
 
+        {/* Terminal & MCP Setup */}
+        <InstallTerminalSection />
+
         {/* Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 px-4 py-5 text-[13.5px] text-[#7b7f8a]">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] px-4 py-5 text-[13.5px] text-[#7b7f8a]">
           <span>© 2026 Oryo · Shared Memory Infrastructure (PS-05)</span>
           <div className="flex items-center gap-3">
             <a
@@ -501,11 +499,11 @@ export function SkyTearLanding() {
               onClick={() => selectTab(0, true)}
               className="hover:text-[#14161c]"
             >
-              Install
+              Workflow
             </a>
             <span>·</span>
-            <a href="#handoff-band" className="hover:text-[#14161c]">
-              Workflow
+            <a href="#install-terminal" className="hover:text-[#14161c]">
+              Terminal Setup
             </a>
             <span>·</span>
             <a

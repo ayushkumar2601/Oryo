@@ -44,13 +44,13 @@ export const FEATURE_TABS: FeatureTabData[] = [
       "Install Oryo once via pip or uvx, run `oryo init` to verify Geniffy and register Kiro, Antigravity, Gemini CLI, Claude Code, and Codex, and install the agent skill.",
     items: [
       {
-        label: "pip install git+https://github.com/ayushkumar2601/Oryo.git",
-        description: "Install Oryo CLI & MCP server",
+        label: "Oryo CLI + MCP",
+        description: "Install via pip or zero-install uvx",
       },
       { label: "oryo init", description: "Save key, verify Geniffy & wire IDEs" },
       {
-        label: "npx skills add ayushkumar2601/Oryo --skill oryo-shared-memory",
-        description: "Install the cross-IDE memory skill",
+        label: "SKILL.md protocol",
+        description: "Install cross-IDE memory rules via npx",
       },
       { label: "oryo doctor", description: "Verify credentials, Geniffy & MCP health" },
     ],
