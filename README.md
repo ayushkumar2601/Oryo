@@ -12,7 +12,7 @@
 
 Oryo is a project-scoped persistent memory and structured handoff layer that lets independent AI coding agents (**Kiro**, **Antigravity**, **Gemini CLI**, **Claude Code**, **OpenAI Codex**, Cursor, Windsurf, and more) share debugging discoveries, skip previously recorded dead ends, and continue engineering work across editors without re-explaining the codebase.
 
-*Designed & engineered by [**Ayush Kumar**](https://github.com/ayushkumar2601) (`@ayushkumar2601`) for Studio1 Buildathon 2026 · Problem Statement PS-05*
+*Built by **Team Hell Code** ([**Ayush Kumar**](https://github.com/ayushkumar2601) & [**Subhasree Paul**](https://github.com/6289subhasree)) for Studio1 Buildathon 2026 · Problem Statement PS-05*
 
 <p align="center">
   <img src="readme-assets/buildathon-icon.png" alt="Buildathon 2026" height="28" />
@@ -45,7 +45,7 @@ Oryo is a project-scoped persistent memory and structured handoff layer that let
 |---|---|
 | **Problem statement** | **PS-05 · Shared Memory for Coding Agents** ([all statements](https://www.buildathon.studio1hq.com/problem-statements)) |
 | **Live landing & Docs** | [oryo.kumarayush.tech](https://oryo.kumarayush.tech) · [oryo.kumarayush.tech/docs](https://oryo.kumarayush.tech/docs) |
-| **Creator & Maintainer** | **Ayush Kumar** ([`@ayushkumar2601`](https://github.com/ayushkumar2601)) |
+| **Team (`Hell Code`)** | **Ayush Kumar** ([`@ayushkumar2601`](https://github.com/ayushkumar2601)) · **Subhasree Paul** ([`@6289subhasree`](https://github.com/6289subhasree)) |
 | **3-Minute Demo Video** | *Pending final video upload — full shot-by-shot script in [`docs/PHASE_4_VIDEO_SCRIPT.md`](docs/PHASE_4_VIDEO_SCRIPT.md)* |
 | **Slides (PDF)** | *Pending `docs/slides.pdf` upload* |
 
@@ -737,9 +737,12 @@ oryo/
 
 ## Team
 
+**Team Name:** `Hell Code`
+
 | Name | Role | GitHub |
 |---|---|---|
 | **Ayush Kumar** | Creator · Architecture, MCP Server, CLI Telemetry & Control Plane | [@ayushkumar2601](https://github.com/ayushkumar2601) |
+| **Subhasree Paul** | Tester, Bug Raiser & Documentation | [@6289subhasree](https://github.com/6289subhasree) |
 
 ## <img src="readme-assets/buildathon-icon.png" alt="Buildathon 2026" width="24" align="absmiddle" /> Submission Checklist
 
@@ -763,5 +766,5 @@ oryo/
 </p>
 
 <p align="center">
-  Made by <a href="https://github.com/ayushkumar2601">Ayush Kumar</a> at <a href="https://www.buildathon.studio1hq.com">Buildathon 2026</a> by Studio1 · Memory by <a href="https://geniffy.com">Geniffy</a>
+  Made by <strong>Team Hell Code</strong> (<a href="https://github.com/ayushkumar2601">Ayush Kumar</a> &amp; <a href="https://github.com/6289subhasree">Subhasree Paul</a>) at <a href="https://www.buildathon.studio1hq.com">Buildathon 2026</a> by Studio1 · Memory by <a href="https://geniffy.com">Geniffy</a>
 </p>
