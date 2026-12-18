@@ -41,12 +41,18 @@ export const FEATURE_TABS: FeatureTabData[] = [
     label: "Install",
     heading: "Install once, share across IDEs",
     paragraph:
-      "Configure one space-scoped Geniffy key in root .env and wire Oryo's global stdio MCP server into Kiro, Antigravity, and Gemini CLI.",
+      "Install Oryo once via pip or uvx, run `oryo init` to verify Geniffy and register Kiro, Antigravity, Gemini CLI, Claude Code, and Codex, and install the agent skill.",
     items: [
-      { label: "pip install -e .", description: "Install Oryo & memora-mcp runtime" },
-      { label: "GENIFFY_API_KEY", description: "Scope key to memora_studio1 in .env" },
-      { label: "docker compose up", description: "Start PostgreSQL & run migrations" },
-      { label: "Global MCP config", description: "Connect ~/.kiro and ~/.gemini once" },
+      {
+        label: "pip install git+https://github.com/ayushkumar2601/Oryo.git",
+        description: "Install Oryo CLI & MCP server",
+      },
+      { label: "oryo init", description: "Save key, verify Geniffy & wire IDEs" },
+      {
+        label: "npx skills add ayushkumar2601/Oryo --skill oryo-shared-memory",
+        description: "Install the cross-IDE memory skill",
+      },
+      { label: "oryo doctor", description: "Verify credentials, Geniffy & MCP health" },
     ],
     chartTag: "MCP setup",
     bars: [14, 56, 74, 100, 74, 56, 56],
@@ -95,7 +101,7 @@ export const FEATURE_TABS: FeatureTabData[] = [
     label: "Handoff",
     heading: "Hand off state cleanly across tools",
     paragraph:
-      "Close Kiro with a structured DONE / NEXT / BROKEN handoff and pick up the work immediately inside Antigravity or the Oryo dashboard.",
+      "Close Kiro with a structured DONE / NEXT / BROKEN handoff and pick up the work immediately inside Antigravity, Gemini CLI, Claude Code, or Codex.",
     items: [
       { label: "memora_finish_session", description: "Save canonical DONE / NEXT / BROKEN" },
       { label: "Memory Explorer", description: "Search Geniffy & audit corrections" },

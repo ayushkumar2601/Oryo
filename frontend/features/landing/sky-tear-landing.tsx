@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 
 import { OryoLogo } from "@/components/oryo-logo";
 import { WordmarkCell } from "./brand-wordmarks";
@@ -111,7 +110,7 @@ export function SkyTearLanding() {
   const currentTab = FEATURE_TABS[displayTabIdx] ?? FEATURE_TABS[0]!;
 
   return (
-    <div className="ht-backdrop">
+    <div id="top" className="ht-backdrop">
       <div className="ht-sheet">
         {/* Hero */}
         <section className="w-full">
@@ -126,10 +125,10 @@ export function SkyTearLanding() {
           >
             <nav className="ht-nav" aria-label="Primary navigation">
               <div className="ht-brand-box">
-                <Link href="/" className="ht-brand-link">
+                <a href="#top" className="ht-brand-link">
                   <OryoLogo size={33} />
                   <span className="ht-brand-word">Oryo</span>
-                </Link>
+                </a>
                 <button
                   type="button"
                   aria-label="Toggle navigation menu"
@@ -143,10 +142,19 @@ export function SkyTearLanding() {
               </div>
 
               <div className="ht-nav-right">
-                <Link href="/login" className="ht-signin-link">
-                  Sign In
-                </Link>
-                <a href="#features" className="ht-cta-blue ht-sharp">
+                <a
+                  href="https://github.com/ayushkumar2601/Oryo"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ht-signin-link"
+                >
+                  GitHub
+                </a>
+                <a
+                  href="#features"
+                  onClick={() => selectTab(0, true)}
+                  className="ht-cta-blue ht-sharp"
+                >
                   Install Guide
                 </a>
               </div>
@@ -159,10 +167,23 @@ export function SkyTearLanding() {
               >
                 <a
                   href="#features"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => {
+                    selectTab(0, true);
+                    setMenuOpen(false);
+                  }}
                   className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
                 >
-                  Install &amp; Workflow
+                  Quick Install (CLI &amp; Skill)
+                </a>
+                <a
+                  href="#features"
+                  onClick={() => {
+                    selectTab(1, true);
+                    setMenuOpen(false);
+                  }}
+                  className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
+                >
+                  MCP Tools &amp; Workflow
                 </a>
                 <a
                   href="#handoff-band"
@@ -171,19 +192,15 @@ export function SkyTearLanding() {
                 >
                   Cross-Agent Handoff
                 </a>
-                <Link
-                  href="/dashboard"
+                <a
+                  href="https://github.com/ayushkumar2601/Oryo"
+                  target="_blank"
+                  rel="noreferrer"
                   onClick={() => setMenuOpen(false)}
-                  className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
-                >
-                  Control Plane
-                </Link>
-                <Link
-                  href="/login"
                   className="border-t border-[#e6e7ea] pt-2 text-sm font-medium text-[#2b8bf2]"
                 >
-                  Sign In
-                </Link>
+                  GitHub Repository
+                </a>
               </div>
             ) : null}
 
@@ -463,9 +480,13 @@ export function SkyTearLanding() {
                 <p className="max-w-[360px] text-[15.5px] leading-[1.45] text-white">
                   Save findings in Kiro, switch tools without losing state, and continue cleanly in Antigravity — backed by Geniffy.
                 </p>
-                <Link href="/login" className="ht-cta-white">
-                  Open Dashboard
-                </Link>
+                <a
+                  href="#features"
+                  onClick={() => selectTab(0, true)}
+                  className="ht-cta-white"
+                >
+                  Get Started
+                </a>
               </div>
             </div>
           </TearShaderCanvas>
@@ -476,6 +497,18 @@ export function SkyTearLanding() {
           <span>© 2026 Oryo · Shared Memory Infrastructure (PS-05)</span>
           <div className="flex items-center gap-3">
             <a
+              href="#features"
+              onClick={() => selectTab(0, true)}
+              className="hover:text-[#14161c]"
+            >
+              Install
+            </a>
+            <span>·</span>
+            <a href="#handoff-band" className="hover:text-[#14161c]">
+              Workflow
+            </a>
+            <span>·</span>
+            <a
               href="https://github.com/ayushkumar2601/Oryo"
               target="_blank"
               rel="noreferrer"
@@ -483,14 +516,6 @@ export function SkyTearLanding() {
             >
               GitHub
             </a>
-            <span>·</span>
-            <Link href="/dashboard" className="hover:text-[#14161c]">
-              Dashboard
-            </Link>
-            <span>·</span>
-            <Link href="/login" className="hover:text-[#14161c]">
-              Sign In
-            </Link>
           </div>
         </footer>
       </div>
