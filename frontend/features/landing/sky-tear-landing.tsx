@@ -222,6 +222,34 @@ export function SkyTearLanding() {
             <div className={`ht-hint ${hintHidden ? "ht-hint-hidden" : ""}`}>
               Move to tear the sky
             </div>
+
+            <a
+              href="https://youtu.be/wI4nxGEnOBI"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Watch demo on YouTube"
+              className="ht-demo-card"
+            >
+              <div className="ht-demo-thumb">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/landingss/l4.png" alt="Watch Oryo demo preview" />
+                <span className="ht-demo-play" aria-hidden="true">
+                  <svg
+                    width="13"
+                    height="14"
+                    viewBox="0 0 13 14"
+                    fill="none"
+                    style={{ marginLeft: 1.5 }}
+                  >
+                    <path d="M1.5 1.2L11.5 7L1.5 12.8V1.2Z" fill="currentColor" />
+                  </svg>
+                </span>
+              </div>
+              <div className="ht-demo-meta">
+                <div className="ht-demo-title">Watch demo</div>
+                <div className="ht-demo-sub">03:30 · YouTube</div>
+              </div>
+            </a>
           </TearShaderCanvas>
         </section>
 

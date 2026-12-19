@@ -121,6 +121,16 @@ describe("Landing terminal & one-pager", () => {
     expect(screen.getAllByText("Cursor").length).toBeGreaterThan(0);
     expect(screen.getAllByText("VS Code").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Windsurf").length).toBeGreaterThan(0);
+
+    const watchDemoLink = screen.getByRole("link", { name: "Watch demo on YouTube" });
+    expect(watchDemoLink).toHaveAttribute("href", "https://youtu.be/wI4nxGEnOBI");
+    expect(watchDemoLink).toHaveAttribute("target", "_blank");
+    expect(watchDemoLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText("Watch demo")).toBeInTheDocument();
+    expect(screen.getByAltText("Watch Oryo demo preview")).toHaveAttribute(
+      "src",
+      "/landingss/l4.png"
+    );
   });
 
   it("renders /docs portal, toggles light/dark mode, and smooth-scrolls TOC", () => {
