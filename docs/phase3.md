@@ -1,21 +1,21 @@
 # Phase 3 Implementation Summary — Oryo Web Dashboard & Backend Integration
 
-Phase 3 delivers the production-conscious **Oryo Web Dashboard** in [`frontend/`](frontend/README.md) built with **Next.js 16.5.2 (App Router)**, **React 19**, **TypeScript (strict)**, **Tailwind CSS 4**, **TanStack Query**, **React Hook Form + Zod**, and accessible **Radix/shadcn-style primitives**, integrated with the Phase 2 FastAPI backend (`Oryo API`) via an **`HttpOnly` cookie Backend-for-Frontend (BFF)**.
+Phase 3 delivers the production-conscious **Oryo Web Dashboard** in [`frontend/`](../frontend/README.md) built with **Next.js 16.5.2 (App Router)**, **React 19**, **TypeScript (strict)**, **Tailwind CSS 4**, **TanStack Query**, **React Hook Form + Zod**, and accessible **Radix/shadcn-style primitives**, integrated with the Phase 2 FastAPI backend (`Oryo API`) via an **`HttpOnly` cookie Backend-for-Frontend (BFF)**.
 
 ---
 
 ## 1. API Contract Audit & Minimal Backend Additions
 
-Before writing UI components, every FastAPI router and Pydantic schema was audited and documented in [`docs/PHASE_3_API_CONTRACT.md`](docs/PHASE_3_API_CONTRACT.md). Three minimal, high-value gaps were filled cleanly in the backend without weakening RBAC or altering Phase 0/1 MCP behavior:
+Before writing UI components, every FastAPI router and Pydantic schema was audited and documented in [`docs/PHASE_3_API_CONTRACT.md`](PHASE_3_API_CONTRACT.md). Three minimal, high-value gaps were filled cleanly in the backend without weakening RBAC or altering Phase 0/1 MCP behavior:
 
 1. **Project Activity Feed (`GET /api/projects/{project_id}/audit-events`)**
-   - Added `AuditEventResponse` ([`src/memora/schemas/project.py`](src/memora/schemas/project.py)), `list_project_audit_events(...)` ([`src/memora/services/audit.py`](src/memora/services/audit.py)), and `list_audit_events` ([`src/memora/api/routers/projects.py`](src/memora/api/routers/projects.py)), guarded by `require_project_access`.
+   - Added `AuditEventResponse` ([`src/memora/schemas/project.py`](../src/memora/schemas/project.py)), `list_project_audit_events(...)` ([`src/memora/services/audit.py`](../src/memora/services/audit.py)), and `list_audit_events` ([`src/memora/api/routers/projects.py`](../src/memora/api/routers/projects.py)), guarded by `require_project_access`.
 2. **Project Member Key Setup Status Updates (`PATCH /api/projects/{project_id}/members/{member_id}`)**
-   - Added `ProjectMemberUpdateRequest`, `update_project_member(...)` ([`src/memora/services/project.py`](src/memora/services/project.py)), and `update_member` ([`src/memora/api/routers/members.py`](src/memora/api/routers/members.py)), guarded by `require_project_owner` (still never creates or stores plaintext Geniffy keys).
+   - Added `ProjectMemberUpdateRequest`, `update_project_member(...)` ([`src/memora/services/project.py`](../src/memora/services/project.py)), and `update_member` ([`src/memora/api/routers/members.py`](../src/memora/api/routers/members.py)), guarded by `require_project_owner` (still never creates or stores plaintext Geniffy keys).
 3. **Single-Session Handoff Lookup (`GET /api/sessions/{session_id}/handoff`)**
-   - Added `get_session_handoff(...)` ([`src/memora/services/session.py`](src/memora/services/session.py)) and `get_session_handoff` route ([`src/memora/api/routers/handoffs.py`](src/memora/api/routers/handoffs.py)), guarded by `require_session_access`.
+   - Added `get_session_handoff(...)` ([`src/memora/services/session.py`](../src/memora/services/session.py)) and `get_session_handoff` route ([`src/memora/api/routers/handoffs.py`](../src/memora/api/routers/handoffs.py)), guarded by `require_session_access`.
 4. **Dev CORS & Environment Templates**
-   - Expanded `BackendSettings.memora_cors_origins` in [`src/memora/config/settings.py`](src/memora/config/settings.py) and [`.env.example`](.env.example) to include `http://127.0.0.1:3000` alongside `MEMORA_API_BASE_URL` and `NEXT_PUBLIC_API_BASE_URL`.
+   - Expanded `BackendSettings.memora_cors_origins` in [`src/memora/config/settings.py`](../src/memora/config/settings.py) and [`.env.example`](../.env.example) to include `http://127.0.0.1:3000` alongside `MEMORA_API_BASE_URL` and `NEXT_PUBLIC_API_BASE_URL`.
 
 ---
 
