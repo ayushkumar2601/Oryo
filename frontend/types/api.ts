@@ -314,6 +314,28 @@ export interface MemoryGraphApiResponse {
   trust_notice: string;
 }
 
+export interface LocalChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface LocalChatApiRequest {
+  message: string;
+  history?: LocalChatTurn[];
+  model?: string;
+}
+
+export interface LocalChatApiResponse {
+  project_slug: string;
+  geniffy_space: string;
+  message: string;
+  reply: string;
+  model: string;
+  context_chars: number;
+  latency_ms: number;
+  trust_notice: string;
+}
+
 export interface EvaluationResponse {
   id: string;
   project_id: string;

@@ -93,3 +93,35 @@ class MemoryAskApiResponse(BaseModel):
     clash: bool = False
     why: str | None = None
     trust_notice: str
+
+
+class LocalChatTurn(BaseModel):
+    """Single conversation turn passed to local Ollama chat."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
+class LocalChatApiRequest(BaseModel):
+    """Chat with local Ollama Qwen grounded in the project's Geniffy memory."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    message: str = Field(..., min_length=2, max_length=2000)
+    history: list[LocalChatTurn] = Field(default_factory=list, max_length=10)
+    model: str | None = Field(default=None, max_length=128)
+
+
+class LocalChatApiResponse(BaseModel):
+    """Reply from the on-device Ollama Memory Steward."""
+
+    project_slug: str
+    geniffy_space: str
+    message: str
+    reply: str
+    model: str
+    context_chars: int
+    latency_ms: float
+    trust_notice: str

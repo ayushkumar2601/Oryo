@@ -349,6 +349,65 @@ export const DOC_PAGES: DocPage[] = [
     ],
   },
   {
+    slug: "local-memory-steward",
+    title: "Local Memory Steward (Ollama)",
+    subtitle: "Opt-in on-device Model-as-a-Memory layer using Ollama (qwen2.5-coder:7b-instruct) in front of Geniffy.",
+    group: "Guides",
+    tab: "documentation",
+    iconName: "stack",
+    sections: [
+      {
+        id: "why-layered-memory",
+        heading: "How Local Qwen & Geniffy work together",
+        blocks: [
+          {
+            kind: "p",
+            text: "Geniffy remains the shared, auditable, forgettable team memory vault. Ollama (qwen2.5-coder:7b-instruct at http://127.0.0.1:11434) sits strictly at the edge as an on-device Memory Steward—Oryo orchestrates both over HTTP/HTTPS so raw logs never leave your machine and cloud agents spend fewer tokens.",
+          },
+          {
+            kind: "table",
+            headers: ["Surface", "Command / Endpoint", "What happens locally"],
+            rows: [
+              [
+                "Write distillation",
+                "oryo distill [--file | stdin] [--save]",
+                "Redacts secrets, distills messy traces into structured JSON findings via Ollama, then runs assert_no_secrets() before saving to Geniffy.",
+              ],
+              [
+                "Briefing compression",
+                "oryo recall \"<task>\" --local / memora_local_brief",
+                "Fetches the Geniffy briefing and compresses it locally into <= 5 bullets with exact % saved telemetry (measured up to 90%).",
+              ],
+              [
+                "Dashboard local chat",
+                "POST /api/projects/{id}/memory/local-chat",
+                "Grounds local Qwen in live Geniffy briefing + recent memories for zero-cloud-token Q&A inside Shared memory explorer.",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "ollama-usage",
+        heading: "Usage & environment variables",
+        blocks: [
+          {
+            kind: "code",
+            title: "Run locally with Ollama",
+            lang: "bash",
+            code: "# Distill a stack trace locally\necho \"AssertionError: int(float('19.99')*100) returned 1998\" | oryo distill\n\n# Compress a Geniffy briefing locally\noryo recall \"Review oryo-demo-app\" --local\n\n# Optional overrides (defaults shown)\nexport OLLAMA_BASE_URL=http://127.0.0.1:11434\nexport OLLAMA_MODEL=qwen2.5-coder:7b-instruct\nexport OLLAMA_TIMEOUT_SECONDS=60.0",
+          },
+          {
+            kind: "callout",
+            tone: "info",
+            title: "Strictly opt-in",
+            text: "If Ollama is not running, core Geniffy MCP, CLI, and dashboard flows continue working normally.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "skill-protocol",
     title: "SKILL.md protocol",
     subtitle: "Portable agent instructions compatible with npx skills add across IDEs.",
@@ -410,7 +469,7 @@ export const DOC_PAGES: DocPage[] = [
   {
     slug: "mcp-tools",
     title: "MCP tools reference",
-    subtitle: "Canonical schemas for the 5 compatibility tools exposed by oryo-mcp.",
+    subtitle: "Canonical schemas for all 8 tools exposed by oryo-mcp (stdio & Streamable HTTP).",
     group: "Reference",
     tab: "mcp",
     iconName: "wrench",
@@ -421,42 +480,57 @@ export const DOC_PAGES: DocPage[] = [
         blocks: [
           {
             kind: "p",
-            text: "Editors register the server under the key \"oryo\" (command: oryo-mcp), while the underlying MCP tool names preserve the memora_* prefix for backwards compatibility across all workspaces.",
+            text: "Editors register the server under the key \"oryo\" (command: oryo-mcp), supporting both local stdio JSON-RPC and stateless Streamable HTTP (`oryo mcp --http`, optionally gated by Clerk OAuth 2.1 + RFC 9728). Tool names preserve the memora_* prefix for backwards compatibility.",
           },
         ],
       },
       {
         id: "tool-schemas",
-        heading: "Exposed tools",
+        heading: "Exposed tools (8)",
         blocks: [
           {
             kind: "table",
-            headers: ["Tool", "Required inputs", "Purpose"],
+            headers: ["Tool", "Required / Key Inputs", "Purpose"],
             rows: [
               [
                 "memora_start_session",
                 "task, agent_name, project_id",
-                "Create session ID and fetch project briefing + handoffs.",
+                "Create session ID and fetch project briefing, dead ends, and handoffs.",
               ],
               [
                 "memora_search_history",
-                "query, project_id",
+                "query, session_id",
                 "Search past findings filtered by module, bug, or topic.",
               ],
               [
                 "memora_record_finding",
-                "session_id, category, summary, evidence",
-                "Persist failed_attempt, successful_fix, architecture_decision, bug_discovery, technical_constraint, or learning.",
+                "session_id, category, title, content, verification_command?, exit_code?",
+                "Persist failed_attempt, successful_fix (proof-gated: exit_code === 0), architecture_decision, bug_discovery, technical_constraint, or learning.",
               ],
               [
                 "memora_correct_memory",
-                "memory_id / summary, reason",
-                "Correct or retire an outdated/incorrect note.",
+                "memory_id, corrected_content, reason",
+                "Correct or retire an outdated/incorrect note while preserving audit history.",
               ],
               [
                 "memora_finish_session",
                 "session_id, done[], next[], broken[]",
-                "Persist canonical handoff and return persisted status.",
+                "Persist canonical DONE / NEXT / BROKEN handoff and return persisted status.",
+              ],
+              [
+                "memora_forget",
+                "target_type (memory|source), target_id, reason",
+                "Permanently delete a learned Geniffy memory or raw source with an audit reason.",
+              ],
+              [
+                "memora_check_diff",
+                "session_id, diff_text",
+                "Scan a unified git diff (max 64 KB) against failed_attempt & STALE memories.",
+              ],
+              [
+                "memora_local_brief",
+                "task, model?",
+                "Fetch Geniffy briefing and compress it locally via Ollama (qwen2.5-coder) into <= 5 bullets.",
               ],
             ],
           },
@@ -481,9 +555,15 @@ export const DOC_PAGES: DocPage[] = [
             headers: ["Command", "Description"],
             rows: [
               ["oryo init / oryo setup / oryo-setup", "Validate Geniffy key, store 0600 credentials, and register IDE MCPs."],
-              ["oryo doctor", "Inspect ~/.config/oryo/credentials.env, Geniffy auth, and IDE config hygiene."],
-              ["oryo mcp / oryo-mcp", "Start the stdio JSON-RPC MCP server directly."],
-              ["oryo version", "Print installed Oryo CLI version."],
+              ["oryo doctor / oryo stats", "Inspect credentials + IDE hygiene and render ANSI Braille recall telemetry."],
+              ["oryo hook install|uninstall|status", "Install or manage automatic Git pre-commit dead-end blocking."],
+              ["oryo check --diff|--staged|--file", "Check a git diff against failed_attempt & STALE memories (exits 1 on match)."],
+              ["oryo retest --cwd ... [--dry-run|--yes]", "Replay saved proof-gated successful_fix commands locally with 0 LLM calls."],
+              ["oryo ask \"<question>\"", "Answer questions strictly from shared Geniffy memory with citations & clash flags."],
+              ["oryo distill [--file|--save]", "Distill messy logs/diffs locally via Ollama Qwen into clean secret-scrubbed findings."],
+              ["oryo recall \"<task>\" --local", "Compress a Geniffy briefing locally via Ollama Qwen (up to ~90% smaller)."],
+              ["oryo mcp [--http --port 8001 --oauth-issuer ...]", "Start stdio MCP or stateless Streamable HTTP MCP (with optional Clerk OAuth 2.1)."],
+              ["oryo demo-guardrail / demo-ollama / verify-all", "One-command stage flows and full monorepo verification suite."],
             ],
           },
         ],
@@ -525,10 +605,11 @@ export const DOC_PAGES: DocPage[] = [
             kind: "table",
             headers: ["Layer", "Technology", "Responsibility"],
             rows: [
-              ["Memory Core", "Geniffy SDK (>=0.8.0) + Streamable HTTP MCP", "Persistent spaces, briefings, semantic search, and corrections."],
-              ["Agent Transport", "Python MCP SDK (oryo-mcp / memora-mcp)", "Local stdio JSON-RPC server exposing 5 memora_* tools."],
-              ["Control Plane API", "FastAPI + SQLAlchemy 2 + PostgreSQL 16 + Alembic", "Projects, Argon2id + JWT RBAC, sessions, handoffs, evals, audit events."],
-              ["Web UI", "Next.js 16 + React 19 + Tailwind CSS 4", "Public Sky Tear one-pager + /docs portal + authenticated dashboard."],
+              ["Memory Core", "Geniffy SDK (>=0.8.0, tested 0.9.0)", "Persistent spaces, briefings, ask() + clash detection, graph(), correct(), and delete()."],
+              ["Local Edge Steward", "Ollama (qwen2.5-coder:7b-instruct)", "Optional on-device log distillation, 90% briefing compression, and local memory chat."],
+              ["Agent Transport", "Python MCP SDK 2.4 (stdio & Streamable HTTP)", "8 strict Pydantic tools + opt-in Clerk OAuth 2.1 (JWKS + RFC 9728)."],
+              ["Control Plane API", "FastAPI + SQLAlchemy 2 + PostgreSQL 16 + Alembic", "Projects, Argon2id + JWT RBAC, Ask Oryo, Local Chat, Graph, Forget, Export, and Audit logs."],
+              ["Web UI", "Next.js 16 + React 19 + Tailwind CSS 4", "Sky Tear landing + Before/After Replay + /docs portal + authenticated Memory Explorer."],
             ],
           },
         ],
@@ -551,6 +632,11 @@ export const DOC_PAGES: DocPage[] = [
             kind: "table",
             headers: ["Date", "Milestone", "Highlights"],
             rows: [
+              [
+                "2026-12-26",
+                "Proof Guardrails, Local Qwen Steward & Dashboard Upgrades",
+                "Added proof-gated successful_fix, zero-LLM oryo retest, oryo check diff guardrail, oryo hook pre-commit blocker, memora_forget, secret-scrubbed MEMORY.md/JSON/Prompt export, Ask Oryo Q&A with clash detection, live Knowledge Graph tab, Interactive Before/After Replay Widget, opt-in Clerk OAuth 2.1 HTTP MCP, and on-device Ollama Memory Steward (distill, recall --local, and Local Ollama Memory Chat).",
+              ],
               [
                 "2026-12-18",
                 "CLI Distribution, Skill & /docs Portal",

@@ -19,6 +19,8 @@ from memora.integrations.geniffy.briefing import UNTRUSTED_MEMORY_NOTICE
 from memora.schemas.memory import (
     BriefingApiResponse,
     BriefingRequest,
+    LocalChatApiRequest,
+    LocalChatApiResponse,
     MemoryAskApiRequest,
     MemoryAskApiResponse,
     MemoryCorrectApiRequest,
@@ -232,3 +234,45 @@ def get_project_memory_graph(
     """Retrieve the project's Geniffy knowledge graph (nodes, edges, duplicates)."""
     project, _ = access
     return memory_service.graph(project, history=history)
+
+
+@router.post("/local-chat", response_model=LocalChatApiResponse)
+def local_ollama_memory_chat(
+    payload: LocalChatApiRequest,
+    access: Annotated[tuple[Project, str], Depends(require_project_access)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    memory_service: Annotated[ApplicationMemoryService, Depends(get_memory_service)],
+) -> LocalChatApiResponse:
+    """Chat with on-device Ollama Qwen grounded strictly in project Geniffy memory."""
+    project, _ = access
+    history_dicts = [{"role": t.role, "content": t.content} for t in payload.history]
+    res = memory_service.local_chat(
+        project,
+        payload.message,
+        history=history_dicts,
+        model=payload.model,
+    )
+    record_audit_event(
+        db,
+        project_id=project.id,
+        actor_label=current_user.email,
+        event_type="memory.local_chat",
+        metadata={
+            "model": res.model,
+            "context_chars": res.context_chars,
+            "latency_ms": res.latency_ms,
+            "geniffy_space": project.geniffy_space_name,
+        },
+    )
+    db.commit()
+    return LocalChatApiResponse(
+        project_slug=project.slug,
+        geniffy_space=project.geniffy_space_name,
+        message=res.message,
+        reply=res.reply,
+        model=res.model,
+        context_chars=res.context_chars,
+        latency_ms=res.latency_ms,
+        trust_notice=res.trust_notice,
+    )

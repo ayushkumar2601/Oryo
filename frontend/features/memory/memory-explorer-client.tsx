@@ -39,6 +39,7 @@ import type {
   GeniffyMemoryItem,
   MemoryAskApiResponse,
 } from "@/types/api";
+import { LocalOllamaChatPanel } from "./local-ollama-chat-panel";
 import { MemoryGraphPanel } from "./memory-graph-panel";
 
 type ContextCategory = "all" | "memories" | "lessons" | "saved" | "episodes" | "intentions" | "graph";
@@ -365,6 +366,8 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
           ) : null}
         </CardContent>
       </Card>
+
+      <LocalOllamaChatPanel projectId={projectId} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>

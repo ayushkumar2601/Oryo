@@ -20,6 +20,7 @@ from memora.integrations.geniffy import (
 )
 from memora.integrations.geniffy.briefing import UNTRUSTED_MEMORY_NOTICE
 from memora.integrations.geniffy.operations import AskMemoryResult, ForgetResult
+from memora.integrations.ollama import LocalChatResult, local_memory_chat
 from memora.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -148,6 +149,33 @@ class ApplicationMemoryService:
             "typing": bool(raw.get("typing", False)),
             "trust_notice": UNTRUSTED_MEMORY_NOTICE,
         }
+
+    def local_chat(
+        self,
+        project: Project,
+        message: str,
+        *,
+        history: list[dict[str, str]] | None = None,
+        model: str | None = None,
+    ) -> LocalChatResult:
+        """Fetch live Geniffy briefing + recent memories and chat locally via Ollama."""
+        mem = self._memory_for(project)
+        briefing = mem.briefing(message, project=project.slug, budget_chars=8000)
+        recent = mem.list_memories(limit=15)
+        parts: list[str] = []
+        if briefing.briefing_text:
+            parts.append(briefing.briefing_text)
+        if recent:
+            parts.append(
+                "\n".join(f"[memory:{m.id}] {m.text}" for m in recent)
+            )
+        combined_context = "\n\n".join(parts)
+        return local_memory_chat(
+            message,
+            combined_context,
+            history=history,
+            model=model,
+        )
 
     def context(
         self,

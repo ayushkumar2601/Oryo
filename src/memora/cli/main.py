@@ -899,6 +899,122 @@ def cmd_recall(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_banner_step(step: str, cmd: list[str], *, cwd: Path | None = None) -> int:
+    sys.stdout.write(
+        f"\n{style('▶ ' + step, rgb=RGB_CYAN, bold=True)}\n"
+        f"{style('$ ' + ' '.join(cmd), rgb=RGB_MUTED)}\n"
+    )
+    proc = subprocess.run(cmd, cwd=str(cwd) if cwd else None, shell=False, check=False)
+    return proc.returncode
+
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parents[3]
+
+
+def cmd_demo_guardrail(args: argparse.Namespace) -> int:
+    """Run Beat 3 in one command: PR diff check + 0-LLM retest + Git pre-commit hook."""
+    root = _repo_root()
+    demo_app = Path(getattr(args, "demo_app", None) or (root.parent / "oryo-demo-app")).resolve()
+    oryo_bin = str(Path(sys.executable).parent / "oryo")
+
+    patch_path = Path(tempfile.gettempdir()) / "oryo-bad.patch"
+    patch_path.write_text(
+        "diff --git a/worker.py b/worker.py\n"
+        "--- a/worker.py\n"
+        "+++ b/worker.py\n"
+        "@@ -1,1 +1,2 @@\n"
+        "+def parse_inr_to_paise(val):\n"
+        "+    return int(float(val) * 100)\n",
+        encoding="utf-8",
+    )
+
+    _run_banner_step(
+        "1/4 · PR Diff Guardrail (oryo check)",
+        [oryo_bin, "check", "--file", str(patch_path), "--format", "markdown"],
+        cwd=root,
+    )
+    _run_banner_step(
+        "2/4 · Zero-LLM Proof Replay Preview (oryo retest --dry-run)",
+        [oryo_bin, "retest", "--cwd", str(demo_app), "--dry-run"],
+        cwd=root,
+    )
+    _run_banner_step(
+        "3/4 · Zero-LLM Proof Replay Execute (oryo retest --yes)",
+        [oryo_bin, "retest", "--cwd", str(demo_app), "--yes"],
+        cwd=root,
+    )
+    if (demo_app / ".git").is_dir():
+        _run_banner_step(
+            "4/4 · Git Pre-Commit Hook (oryo hook install + status)",
+            [oryo_bin, "hook", "install", "--repo", str(demo_app)],
+            cwd=root,
+        )
+        _run_banner_step(
+            "Hook Status",
+            [oryo_bin, "hook", "status", "--repo", str(demo_app)],
+            cwd=root,
+        )
+    return 0
+
+
+def cmd_demo_ollama(args: argparse.Namespace) -> int:
+    """Run Beat 5 in one command: local Qwen distill + 90% recall + ask + doctor."""
+    root = _repo_root()
+    oryo_bin = str(Path(sys.executable).parent / "oryo")
+
+    sample_err = (
+        "AssertionError: int(float('19.99')*100) returned 1998, expected 1999 in worker.py\n"
+    )
+    sys.stdout.write(
+        f"\n{style('▶ 1/4 · On-Device Log Distillation (oryo distill)', rgb=RGB_CYAN, bold=True)}\n"
+    )
+    subprocess.run([oryo_bin, "distill"], input=sample_err, text=True, cwd=str(root), check=False)
+
+    _run_banner_step(
+        "2/4 · On-Device Briefing Compression (oryo recall --local)",
+        [oryo_bin, "recall", "Review oryo-demo-app", "--local"],
+        cwd=root,
+    )
+    _run_banner_step(
+        "3/4 · Memory-Only Q&A with Citations (oryo ask)",
+        [oryo_bin, "ask", "Why did we use Decimal instead of float for INR paise?"],
+        cwd=root,
+    )
+    _run_banner_step(
+        "4/4 · 5-IDE Credential & MCP Health (oryo doctor)",
+        [oryo_bin, "doctor"],
+        cwd=root,
+    )
+    return 0
+
+
+def cmd_verify_all(_args: argparse.Namespace) -> int:
+    """Run backend lint/pytest, frontend typecheck/lint/test/build, and demo-app tests."""
+    root = _repo_root()
+    frontend = root / "frontend"
+    demo_app = root.parent / "oryo-demo-app"
+    py = str(Path(sys.executable))
+
+    ruff_bin = str(Path(py).parent / "ruff")
+    fe_cmd = "npm run typecheck && npm run lint && npm run test && npm run build"
+    steps: list[tuple[str, list[str], Path]] = [
+        ("1/4 · Backend Ruff Lint", [ruff_bin, "check", "src", "tests", "scripts"], root),
+        ("2/4 · Backend Pytest", [py, "-m", "pytest", "-v"], root),
+        ("3/4 · Frontend Typecheck, Lint, Test & Build", ["sh", "-c", fe_cmd], frontend),
+    ]
+    if demo_app.is_dir():
+        steps.append(("4/4 · Demo App Pytest", ["python3", "-m", "pytest", "-v"], demo_app))
+
+    for label, cmd, cwd in steps:
+        code = _run_banner_step(label, cmd, cwd=cwd)
+        if code != 0:
+            return code
+    ok_msg = style("All Oryo verification suites passed!", rgb=RGB_GREEN, bold=True)
+    sys.stdout.write(f"\n{ok_msg}\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="oryo",
@@ -1030,6 +1146,21 @@ def build_parser() -> argparse.ArgumentParser:
     recall_p.add_argument("--model", help="Ollama model (default: qwen2.5-coder:7b-instruct).")
     recall_p.add_argument("--json", action="store_true", help="Emit JSON output.")
 
+    guard_demo_p = sub.add_parser(
+        "demo-guardrail",
+        help="Run Beat 3 in one command: check + retest + hook install.",
+    )
+    guard_demo_p.add_argument("--demo-app", help="Path to oryo-demo-app repo.")
+
+    sub.add_parser(
+        "demo-ollama",
+        help="Run Beat 5 in one command: distill + recall --local + ask + doctor.",
+    )
+    sub.add_parser(
+        "verify-all",
+        help="Run backend, frontend, and oryo-demo-app verification suites.",
+    )
+
     mcp_p = sub.add_parser("mcp", help="Run the Oryo MCP server (`stdio` or `--http`).")
     mcp_p.add_argument(
         "--http",
@@ -1076,6 +1207,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_distill(args)
     if args.command == "recall":
         return cmd_recall(args)
+    if args.command == "demo-guardrail":
+        return cmd_demo_guardrail(args)
+    if args.command == "demo-ollama":
+        return cmd_demo_ollama(args)
+    if args.command == "verify-all":
+        return cmd_verify_all(args)
     if args.command == "mcp":
         if getattr(args, "http", False):
             return run_http_server(

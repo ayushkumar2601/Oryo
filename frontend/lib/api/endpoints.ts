@@ -14,6 +14,8 @@ import type {
   HandoffCreateRequest,
   HandoffResponse,
   HealthResponse,
+  LocalChatApiRequest,
+  LocalChatApiResponse,
   MemoryAskApiRequest,
   MemoryAskApiResponse,
   MemoryContextApiResponse,
@@ -238,6 +240,12 @@ export const memoryApi = {
       `/api/memora/api/projects/${projectId}/memory/graph${buildQuery({ history: history ? "true" : "false" })}`,
       { signal }
     ),
+  localChat: (projectId: string, payload: LocalChatApiRequest, signal?: AbortSignal) =>
+    apiRequest<LocalChatApiResponse>(`/api/memora/api/projects/${projectId}/memory/local-chat`, {
+      method: "POST",
+      body: payload,
+      signal,
+    }),
   exportUrl: (projectId: string, format: "markdown" | "json" | "prompt", limit = 50) =>
     `/api/memora/api/projects/${projectId}/memory/export${buildQuery({ format, limit })}`,
 };
