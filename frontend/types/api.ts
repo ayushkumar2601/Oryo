@@ -240,6 +240,29 @@ export interface MemoryContextApiResponse {
   trust_notice: string;
 }
 
+export interface AgentContributionCounts {
+  memories: number;
+  fixes: number;
+  dead_ends: number;
+}
+
+export interface NeuralMemoryGraphItem {
+  id: number;
+  agent: string;
+  kind: "fix" | "dead_end" | "memory";
+  title: string;
+}
+
+export interface MemoryContributionsApiResponse {
+  project_id: string;
+  project_slug: string;
+  geniffy_space: string;
+  total_memories: number;
+  attributed_memories: number;
+  agents: Record<string, AgentContributionCounts>;
+  items?: NeuralMemoryGraphItem[];
+}
+
 export interface MemoryCorrectApiRequest {
   memory_id: string;
   corrected_content: string;

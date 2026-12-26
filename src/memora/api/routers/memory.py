@@ -276,3 +276,13 @@ def local_ollama_memory_chat(
         latency_ms=res.latency_ms,
         trust_notice=res.trust_notice,
     )
+
+
+@router.get("/contributions")
+def get_project_memory_contributions(
+    access: Annotated[tuple[Project, str], Depends(require_project_access)],
+    memory_service: Annotated[ApplicationMemoryService, Depends(get_memory_service)],
+) -> dict[str, Any]:
+    """Aggregate all paginated Geniffy memories in the project space per agent."""
+    project, _ = access
+    return memory_service.contributions(project)

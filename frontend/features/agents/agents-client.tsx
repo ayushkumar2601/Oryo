@@ -26,6 +26,7 @@ import { formatTimestamp } from "@/lib/utils";
 import { useToast } from "@/providers/toast-provider";
 import type { AgentProvider, ConnectionStatus } from "@/types/api";
 import { AgentContributionsChart } from "./agent-contributions-chart";
+import { AgentNeuralGraph } from "./agent-neural-graph";
 
 export function AgentsClient({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
@@ -51,8 +52,8 @@ export function AgentsClient({ projectId }: { projectId: string }) {
     queryFn: ({ signal }) => sessionsApi.list(projectId, { limit: 100, offset: 0 }, signal),
   });
   const memoryQuery = useQuery({
-    queryKey: ["project", projectId, "memory", "context", "agents-chart"],
-    queryFn: ({ signal }) => memoryApi.context(projectId, { limit: 50 }, signal),
+    queryKey: ["project", projectId, "memory", "contributions", "agents-chart"],
+    queryFn: ({ signal }) => memoryApi.contributions(projectId, signal),
     retry: false,
   });
 
@@ -256,8 +257,10 @@ export function AgentsClient({ projectId }: { projectId: string }) {
       <AgentContributionsChart
         agents={agentsQuery.data?.items ?? []}
         sessions={sessionsQuery.data?.items ?? []}
-        memories={memoryQuery.data?.memories ?? []}
+        contributions={memoryQuery.data ?? null}
       />
+
+      <AgentNeuralGraph contributions={memoryQuery.data ?? null} />
     </div>
   );
 }

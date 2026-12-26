@@ -346,6 +346,19 @@ class GeniffyMemory:
             raise map_geniffy_error(exc) from exc
         return [_to_memory_item(m) for m in page.memories]
 
+    def iter_memories(
+        self,
+        *,
+        kind: str = "all",
+        labels: dict[str, str] | None = None,
+    ) -> list[MemoryItem]:
+        """Iterate across all paginated memories in the shared project space."""
+        try:
+            items = list(self._wrapper.client.memories.iter(kind=kind, labels=labels))
+        except Exception as exc:
+            raise map_geniffy_error(exc) from exc
+        return [_to_memory_item(m) for m in items]
+
     def get_memory(self, memory_id: int | str) -> MemoryDetailResult:
         """Fetch a specific memory and its correction history."""
         parsed_id = _parse_memory_id(memory_id)
@@ -462,3 +475,51 @@ class GeniffyMemory:
         except Exception as exc:
             raise map_geniffy_error(exc) from exc
         return dict(raw) if isinstance(raw, dict) else {"nodes": [], "edges": []}
+
+
+AGENT_CONTRIBUTION_KEYS: tuple[str, ...] = (
+    "claude",
+    "kiro",
+    "antigravity",
+    "gemini",
+    "codex",
+    "local_llm",
+)
+
+
+def detect_agent_from_memory(text: str, source_title: str | None) -> str | None:
+    """Attribute a Geniffy memory to a coding agent or local LLM using shared rules."""
+    haystack = f"{source_title or ''}\n{text}".lower()
+    if "ollama" in haystack or "qwen" in haystack or "distilled by" in haystack:
+        return "local_llm"
+    for name in ("claude", "kiro", "antigravity", "gemini", "codex"):
+        if f"agent: {name}" in haystack or f"sess-{name}" in haystack or f"{name}-" in haystack:
+            return name
+    for name in ("claude", "kiro", "antigravity", "gemini", "codex"):
+        if name in haystack:
+            return name
+    return None
+
+
+def aggregate_agent_contributions(memories: list[MemoryItem]) -> dict[str, dict[str, int]]:
+    """Aggregate memory, verified-fix, and dead-end counts per agent across memories."""
+    counts: dict[str, dict[str, int]] = {
+        key: {"memories": 0, "fixes": 0, "dead_ends": 0}
+        for key in AGENT_CONTRIBUTION_KEYS
+    }
+    for mem in memories:
+        agent_key = detect_agent_from_memory(mem.text, mem.source_title)
+        if not agent_key or agent_key not in counts:
+            continue
+        counts[agent_key]["memories"] += 1
+        lower = f"{mem.source_title or ''}\n{mem.text}".lower()
+        if "verified_fix" in lower or "fix:" in lower or "resolved" in lower:
+            counts[agent_key]["fixes"] += 1
+        if (
+            "failed_attempt" in lower
+            or "dead end" in lower
+            or "dead_end" in lower
+            or "avoid" in lower
+        ):
+            counts[agent_key]["dead_ends"] += 1
+    return counts

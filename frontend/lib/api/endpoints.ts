@@ -19,6 +19,7 @@ import type {
   MemoryAskApiRequest,
   MemoryAskApiResponse,
   MemoryContextApiResponse,
+  MemoryContributionsApiResponse,
   MemoryCorrectApiRequest,
   MemoryCorrectApiResponse,
   MemoryForgetApiRequest,
@@ -246,6 +247,11 @@ export const memoryApi = {
       body: payload,
       signal,
     }),
+  contributions: (projectId: string, signal?: AbortSignal) =>
+    apiRequest<MemoryContributionsApiResponse>(
+      `/api/memora/api/projects/${projectId}/memory/contributions`,
+      { signal }
+    ),
   exportUrl: (projectId: string, format: "markdown" | "json" | "prompt", limit = 50) =>
     `/api/memora/api/projects/${projectId}/memory/export${buildQuery({ format, limit })}`,
 };

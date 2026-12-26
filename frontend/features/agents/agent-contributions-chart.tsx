@@ -5,7 +5,12 @@ import { ChartBar } from "@phosphor-icons/react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { AgentResponse, GeniffyMemoryItem, SessionResponse } from "@/types/api";
+import type {
+  AgentResponse,
+  GeniffyMemoryItem,
+  MemoryContributionsApiResponse,
+  SessionResponse,
+} from "@/types/api";
 
 interface AgentBrand {
   key: string;
@@ -69,11 +74,13 @@ function matchAgentKey(raw: string): string | null {
 export function AgentContributionsChart({
   agents,
   sessions,
-  memories,
+  memories = [],
+  contributions = null,
 }: {
   agents: AgentResponse[];
   sessions: SessionResponse[];
-  memories: GeniffyMemoryItem[];
+  memories?: GeniffyMemoryItem[];
+  contributions?: MemoryContributionsApiResponse | null;
 }) {
   const stats = React.useMemo(() => {
     const map = new Map<
@@ -100,18 +107,30 @@ export function AgentContributionsChart({
       }
     }
 
-    for (const mem of memories) {
-      const hay = `${mem.source_title ?? ""}\n${mem.text ?? ""}`;
-      const key = matchAgentKey(hay);
-      if (key && map.has(key)) {
-        const entry = map.get(key)!;
-        entry.memories += 1;
-        const upper = hay.toUpperCase();
-        if (upper.includes("SUCCESSFUL_FIX") || upper.includes("FIXED") || upper.includes("PASSED")) {
-          entry.fixes += 1;
+    if (contributions?.agents) {
+      for (const b of AGENT_BRANDS) {
+        const remote = contributions.agents[b.key];
+        const entry = map.get(b.key);
+        if (remote && entry) {
+          entry.memories = remote.memories;
+          entry.fixes = remote.fixes;
+          entry.deadEnds = remote.dead_ends;
         }
-        if (upper.includes("FAILED_ATTEMPT") || upper.includes("DEAD END")) {
-          entry.deadEnds += 1;
+      }
+    } else {
+      for (const mem of memories) {
+        const hay = `${mem.source_title ?? ""}\n${mem.text ?? ""}`;
+        const key = matchAgentKey(hay);
+        if (key && map.has(key)) {
+          const entry = map.get(key)!;
+          entry.memories += 1;
+          const upper = hay.toUpperCase();
+          if (upper.includes("SUCCESSFUL_FIX") || upper.includes("FIXED") || upper.includes("PASSED")) {
+            entry.fixes += 1;
+          }
+          if (upper.includes("FAILED_ATTEMPT") || upper.includes("DEAD END")) {
+            entry.deadEnds += 1;
+          }
         }
       }
     }
@@ -121,7 +140,7 @@ export function AgentContributionsChart({
       const total = row.sessions + row.memories;
       return { brand, ...row, total };
     });
-  }, [agents, sessions, memories]);
+  }, [agents, sessions, memories, contributions]);
 
   const grandTotal = stats.reduce((acc, s) => acc + s.total, 0);
   const maxTotal = Math.max(1, ...stats.map((s) => s.total));
@@ -184,7 +203,13 @@ export function AgentContributionsChart({
         <div className="space-y-3">
           {stats.map((s) => {
             const barPct = grandTotal > 0 ? (s.total / maxTotal) * 100 : 0;
-            const sharePct = grandTotal > 0 ? Math.round((s.total / grandTotal) * 100) : 0;
+            const rawShare = grandTotal > 0 ? (s.total / grandTotal) * 100 : 0;
+            const shareLabel =
+              s.total === 0
+                ? "0%"
+                : Number.isInteger(rawShare)
+                  ? `${rawShare}%`
+                  : `${rawShare.toFixed(1)}%`;
             return (
               <div key={s.brand.key} className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -195,11 +220,14 @@ export function AgentContributionsChart({
                       {s.brand.label}
                     </span>
                     <span className="font-mono text-[11px] text-muted-foreground">
-                      {s.sessions} sessions · {s.memories} memories · {s.fixes} fixes · {s.deadEnds} dead ends
+                      {s.sessions} {s.sessions === 1 ? "session" : "sessions"} · {s.memories}{" "}
+                      {s.memories === 1 ? "memory" : "memories"} · {s.fixes}{" "}
+                      {s.fixes === 1 ? "fix" : "fixes"} · {s.deadEnds}{" "}
+                      {s.deadEnds === 1 ? "dead end" : "dead ends"}
                     </span>
                   </div>
                   <span className="font-mono text-xs font-semibold text-foreground">
-                    {s.total} ({sharePct}%)
+                    {s.total} ({shareLabel})
                   </span>
                 </div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2">

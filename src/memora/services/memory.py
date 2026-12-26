@@ -19,7 +19,12 @@ from memora.integrations.geniffy import (
     RememberResult,
 )
 from memora.integrations.geniffy.briefing import UNTRUSTED_MEMORY_NOTICE
-from memora.integrations.geniffy.operations import AskMemoryResult, ForgetResult
+from memora.integrations.geniffy.operations import (
+    AskMemoryResult,
+    ForgetResult,
+    aggregate_agent_contributions,
+    detect_agent_from_memory,
+)
 from memora.integrations.ollama import LocalChatResult, local_memory_chat
 from memora.utils.logging import get_logger
 
@@ -213,4 +218,42 @@ class ApplicationMemoryService:
             "episodes": [],
             "intentions": [],
             "trust_notice": UNTRUSTED_MEMORY_NOTICE,
+        }
+
+    def contributions(self, project: Project) -> dict[str, Any]:
+        """Scan all paginated Geniffy memories in the project space and aggregate per agent."""
+        mem = self._memory_for(project)
+        items = mem.iter_memories()
+        counts = aggregate_agent_contributions(items)
+        graph_items: list[dict[str, Any]] = []
+        for item in items:
+            agent_key = detect_agent_from_memory(item.text, item.source_title) or "geniffy"
+            lower = f"{item.source_title or ''}\n{item.text}".lower()
+            kind = "memory"
+            if (
+                "failed_attempt" in lower
+                or "dead end" in lower
+                or "dead_end" in lower
+                or "blocked" in lower
+            ):
+                kind = "dead_end"
+            elif "verified_fix" in lower or "fix:" in lower or "resolved" in lower:
+                kind = "fix"
+            snippet = (item.source_title or item.text.splitlines()[0] or "").strip()[:72]
+            graph_items.append(
+                {
+                    "id": item.id,
+                    "agent": agent_key,
+                    "kind": kind,
+                    "title": snippet,
+                }
+            )
+        return {
+            "project_id": str(project.id),
+            "project_slug": project.slug,
+            "geniffy_space": mem.space,
+            "total_memories": len(items),
+            "attributed_memories": sum(entry["memories"] for entry in counts.values()),
+            "agents": counts,
+            "items": graph_items,
         }

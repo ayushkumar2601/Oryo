@@ -61,16 +61,9 @@ _DISPLAY_NAMES: dict[str, str] = {
 
 
 def _detect_agent_from_memory(text: str, source_title: str | None) -> str | None:
-    haystack = f"{source_title or ''}\n{text}".lower()
-    if "ollama" in haystack or "qwen" in haystack or "distilled by" in haystack:
-        return "local_llm"
-    for name in ("claude", "kiro", "antigravity", "gemini", "codex"):
-        if f"agent: {name}" in haystack or f"sess-{name}" in haystack or f"{name}-" in haystack:
-            return name
-    for name in ("claude", "kiro", "antigravity", "gemini", "codex"):
-        if name in haystack:
-            return name
-    return None
+    from memora.integrations.geniffy.operations import detect_agent_from_memory
+
+    return detect_agent_from_memory(text, source_title)
 
 
 @dataclass(frozen=True)
@@ -307,9 +300,15 @@ def render_telemetry_graphs(snapshot: TelemetrySnapshot) -> str:
     for agent_name in _KNOWN_AGENTS:
         count = contribs.get(agent_name, 0)
         rgb = AGENT_BRAND_COLORS[agent_name]
-        pct = int(round((count / total_work) * 100)) if total_work > 0 else 0
+        pct_val = (count / total_work) * 100 if total_work > 0 else 0.0
+        if count == 0:
+            pct_str = "0%"
+        elif pct_val.is_integer():
+            pct_str = f"{int(pct_val)}%"
+        else:
+            pct_str = f"{pct_val:.1f}%"
         ratio = count / max_work if total_work > 0 else 0.0
-        bar_filled = round(ratio * 28) if count > 0 else 0
+        bar_filled = max(1, round(ratio * 28)) if count > 0 else 0
         bar_empty = 28 - bar_filled
         bar_str = (
             style("█" * bar_filled, rgb=rgb, bold=True)
@@ -318,7 +317,11 @@ def render_telemetry_graphs(snapshot: TelemetrySnapshot) -> str:
         dot = style("●", rgb=rgb, bold=True)
         display = _DISPLAY_NAMES.get(agent_name, agent_name.capitalize())
         label = style(display.ljust(13), rgb=RGB_WHITE, bold=True)
-        stats_txt = style(f"{count:>2} memories ({pct:>2}%)", rgb=rgb if count > 0 else RGB_MUTED)
+        unit = "memory" if count == 1 else "memories"
+        stats_txt = style(
+            f"{count:>2} {unit:<8} ({pct_str:>5})",
+            rgb=rgb if count > 0 else RGB_MUTED,
+        )
         contrib_rows.append(f"  {dot} {label} {bar_str}  {stats_txt}")
 
     contrib_rows.append("")

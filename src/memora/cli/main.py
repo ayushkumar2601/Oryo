@@ -581,6 +581,14 @@ def _load_cli_memory() -> tuple[GeniffyClientWrapper, GeniffyMemory]:
     return wrapper, GeniffyMemory(wrapper)
 
 
+def cmd_net(args: argparse.Namespace) -> int:
+    """Render the live 24-bit ANSI Braille neural memory constellation graph."""
+    from .net_graph import render_neural_network_cli
+
+    sys.stdout.write(render_neural_network_cli() + "\n")
+    return 0
+
+
 def cmd_retest(args: argparse.Namespace) -> int:
     """Replay proof-gated `successful_fix` verification commands with zero LLM calls."""
     raw_cwd = getattr(args, "cwd", None)
@@ -1107,6 +1115,11 @@ def build_parser() -> argparse.ArgumentParser:
     graphs_p.add_argument("--home", help="Override home directory (for testing).")
     graphs_p.add_argument("--workspace", help="Override workspace directory (default: cwd).")
 
+    sub.add_parser(
+        "net",
+        help="Render Neural Memory Constellation Graph (ORYO <-> Geniffy <-> Agents).",
+    )
+
     retest_p = sub.add_parser(
         "retest",
         help="Replay saved proof-gated successful_fix commands with zero LLM calls.",
@@ -1223,6 +1236,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_demo(args)
     if args.command in {"stats", "graphs"}:
         return cmd_stats(args)
+    if args.command == "net":
+        return cmd_net(args)
     if args.command == "retest":
         return cmd_retest(args)
     if args.command == "check":
