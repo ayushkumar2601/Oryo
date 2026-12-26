@@ -26,7 +26,7 @@ Oryo is a project-scoped persistent memory and structured handoff layer that let
 [![Problem Statement PS-05](https://img.shields.io/badge/Problem%20statement-PS--05-f26a1b?style=flat-square)](https://www.buildathon.studio1hq.com/problem-statements)
 [![Memory Layer Geniffy](https://img.shields.io/badge/Memory-Geniffy%20SDK%20%E2%89%A50.8-17b26a?style=flat-square)](https://docs.geniffy.com)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-14161c?style=flat-square&labelColor=27272a)](pyproject.toml)
-[![MCP stdio](https://img.shields.io/badge/MCP-stdio%20%C2%B7%205%20tools-14161c?style=flat-square&labelColor=27272a)](src/memora/mcp/server.py)
+[![MCP stdio + HTTP](https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP%20%C2%B7%208%20tools-14161c?style=flat-square&labelColor=27272a)](src/memora/mcp/server.py)
 [![Live Site](https://img.shields.io/badge/Live-oryo.kumarayush.tech-14161c?style=flat-square&labelColor=27272a)](https://oryo.kumarayush.tech)
 
 [Demo](#demo) · [How Geniffy Is Used](#how-geniffy-is-used) · [Workflow Diagrams](#workflow-diagrams) · [Architecture](#architecture) · [Visual Walkthrough](#visual-walkthrough-repository-evidence) · [Quick Start](#installation-and-quick-start) · [MCP Integration](#mcp-integration) · [Verification](#testing-and-reliability) · [Team](#team)
@@ -237,8 +237,13 @@ flowchart TB
 | **Shared Project Memory** | Reads briefings & searches across `memories`, `saved`, `lessons`, `episodes`, and `intentions` scoped strictly to `memora_studio1`. | [`src/memora/integrations/geniffy/operations.py`](src/memora/integrations/geniffy/operations.py) |
 | **Canonical Handoffs** | Persists deterministic Markdown with `## DONE`, `## NEXT`, and `## BROKEN` arrays tagged `handoff-{session_id}`. | [`src/memora/workflows/handoff.py`](src/memora/workflows/handoff.py) |
 | **Dead-End & Fix Tracking** | Enforces strict Pydantic validation, affected file lists, confidence scores, and reproducible test evidence. | [`src/memora/workflows/findings.py`](src/memora/workflows/findings.py) |
-| **Memory Corrections** | Supersedes stale notes with bounded audit explanations (`<= 2000` chars) via `memories.correct()`. | [`src/memora/integrations/geniffy/operations.py`](src/memora/integrations/geniffy/operations.py) |
-| **Multi-IDE CLI & TUI** | `oryo init`, `oryo doctor`, `oryo stats` (24-bit ANSI Braille graphs & telemetry bars), and 5-step `oryo demo`. | [`src/memora/cli/main.py`](src/memora/cli/main.py), [`src/memora/cli/graphs.py`](src/memora/cli/graphs.py) |
+| **Memory Corrections & Forget** | Supersedes stale notes with bounded audit explanations (`<= 2000` chars) via `memories.correct()`, and permanently deletes memories/sources via `memora_forget` (`POST /memory/forget`) with required audit reasons. | [`src/memora/integrations/geniffy/operations.py`](src/memora/integrations/geniffy/operations.py) |
+| **Proof-Gated Fixes & Zero-LLM Retest** | Anchors `successful_fix` records to non-empty `verification_command` + literal integer `exit_code == 0` (rejects booleans); `oryo retest` replays saved commands locally (`shell=False`, `--dry-run`/`--yes`) with **0 LLM calls**. | [`src/memora/workflows/retest.py`](src/memora/workflows/retest.py) |
+| **PR Diff Guardrail & Pre-Commit Hook** | `oryo check` / `memora_check_diff` scans added lines of unified diffs (64 KB cap) against `failed_attempt` & `STALE:` memories (`text\|markdown\|json`); `oryo hook install` enforces `oryo check --staged` before every Git commit. | [`src/memora/workflows/guardrail.py`](src/memora/workflows/guardrail.py), [`src/memora/workflows/hooks.py`](src/memora/workflows/hooks.py) |
+| **Ask Oryo, Graph & Scrubbed Export** | Grounded Q&A with `#id` citations & contradiction (`clash`) flags (`oryo ask`, `POST /memory/ask`), interactive Knowledge Graph (`GET /memory/graph`), and secret-redacted `MEMORY.md` / JSON / Prompt export with `<memory>` tag escaping. | [`src/memora/workflows/export.py`](src/memora/workflows/export.py), [`frontend/features/memory/memory-graph-panel.tsx`](frontend/features/memory/memory-graph-panel.tsx) |
+| **On-Device Ollama Memory Steward** | Opt-in edge `qwen2.5-coder:7b-instruct` integration: `oryo distill` (local log → structured JSON), `oryo recall --local` / `memora_local_brief` (measured **90.0%** compression), and dashboard **Local Ollama Memory Chat**. | [`src/memora/integrations/ollama.py`](src/memora/integrations/ollama.py), [`frontend/features/memory/local-ollama-chat-panel.tsx`](frontend/features/memory/local-ollama-chat-panel.tsx) |
+| **Multi-IDE CLI, Shortcuts & TUI** | `oryo init`, `oryo doctor`, `oryo stats` (full-space telemetry iter + 24-bit ANSI Braille graphs), `oryo demo`, plus one-word shortcuts: `oryo demo-guardrail`, `oryo demo-ollama`, `oryo verify-all`. | [`src/memora/cli/main.py`](src/memora/cli/main.py), [`src/memora/cli/telemetry.py`](src/memora/cli/telemetry.py) |
+| **Agent Work Contribution Graphs** | Interactive Agents dashboard chart visualizing per-agent contribution activity across shared sessions and memory records. | [`frontend/features/agents/agent-contributions-chart.tsx`](frontend/features/agents/agent-contributions-chart.tsx) |
 | **Portable Agent Skill** | `SKILL.md` package installable via `npx skills add` teaching agents the full start → search → record → handoff loop. | [`skills/oryo-shared-memory/SKILL.md`](skills/oryo-shared-memory/SKILL.md) |
 | **Secret & Prompt Isolation** | Blocks leaked keys & DB URIs before Geniffy writes, redacts structured logs, and attaches `UNTRUSTED_MEMORY_NOTICE`. | [`src/memora/utils/logging.py`](src/memora/utils/logging.py), [`src/memora/integrations/geniffy/briefing.py`](src/memora/integrations/geniffy/briefing.py) |
 | **Skills Review Governance** | Queries Geniffy `GET /v1/review` & `/v1/findings` to inspect `review_first` approval gating and waiting lesson counts. | [`src/memora/integrations/geniffy/client.py`](src/memora/integrations/geniffy/client.py) |
@@ -652,8 +657,9 @@ MEMORA_PROJECT_ID = "memora_studio1"
 
 ## Technology Stack
 
-- **Memory Layer:** `geniffy>=0.8.0` Python SDK + Streamable HTTP MCP (`https://api.geniffy.com/mcp`)
-- **MCP Server & CLI:** Python `3.12+`, `mcp>=2.0.0` (`MCPServer`), Pydantic v2, zero-dependency 24-bit ANSI/Braille TUI (`src/memora/cli/`)
+- **Memory Layer:** `geniffy>=0.8.0` (verified on `0.9.0`) Python SDK + Streamable HTTP MCP (`https://api.geniffy.com/mcp`)
+- **MCP Server, OAuth & CLI:** Python `3.12+`, `mcp>=2.0.0` (`MCPServer`, `stdio` + stateless Streamable HTTP), opt-in Clerk OAuth 2.1 (RS256 JWKS + RFC 9728), Pydantic v2, zero-dependency 24-bit ANSI/Braille TUI (`src/memora/cli/`)
+- **Optional On-Device Edge LLM:** Local Ollama (`http://127.0.0.1:11434`, default `qwen2.5-coder:7b-instruct`) via `httpx` (zero extra pip dependencies)
 - **Backend Control Plane:** FastAPI (`>=0.115.0`), SQLAlchemy (`>=2.0.35`), Alembic (`>=1.14.0`), PostgreSQL 16 (`psycopg[binary]`), Argon2id (`pwdlib[argon2]`), HS256 JWT (`pyjwt`), Uvicorn
 - **Frontend & Docs Portal:** Next.js 16 (`^16.0.0`), React 19, TypeScript (`strict`), Tailwind CSS 4, TanStack Query (`^5.76.1`), Vitest + React Testing Library
 
