@@ -173,23 +173,28 @@ Cross-Cutting Core, Config & Utilities
 
 ## 5. MCP Server & Tool Contracts (`memora_mcp`)
 
-Built on official Python MCP SDK **`mcp==2.3.0`** (`mcp.server.mcpserver.MCPServer`, stdio transport).
+Built on official Python MCP SDK **`mcp>=2.0.0`** (`mcp-2.4.1`, `mcp.server.mcpserver.MCPServer`), supporting both local **`stdio`** and remote stateless **Streamable HTTP** (`oryo mcp --http --port 8001` with opt-in **Clerk OAuth 2.1 RS256 JWKS + RFC 9728** discovery via `src/memora/mcp/oauth.py`).
 
 | Tool Name | Annotations | Required Inputs | Optional Inputs | Behaviour |
 |---|---|---|---|---|
 | `memora_start_session` | `readOnlyHint=True` | `task`, `agent_name`, `project_id` | `developer_id` | Validates task & trusted `project_id`, mints `sess-<agent>-<hex>`, fetches Geniffy briefing + prior attempts + handoffs, returns `StartSessionResult`. |
 | `memora_search_history` | `readOnlyHint=True`, `idempotentHint=True` | `query`, `session_id` | `category`, `limit` (`1..50`, default `10`) | Validates active session, searches Geniffy without `labels=` suppression (`P1-AUD-01`) so `memories`, `saved`, `lessons`, `episodes`, and `intentions` all return, and highlights `failed_attempts` & `successful_fixes`. |
-| `memora_record_finding` | `readOnlyHint=False` | `session_id`, `category`, `title`, `content` | `evidence`, `files_affected`, `confidence` | Enforces evidence for `failed_attempt` & `successful_fix`, runs `assert_no_secrets()`, persists Markdown note + flat labels to Geniffy. |
+| `memora_record_finding` | `readOnlyHint=False` | `session_id`, `category`, `title`, `content` | `evidence`, `files_affected`, `confidence`, `verification_command`, `exit_code`, `commit_sha` | Enforces evidence and literal integer `exit_code == 0` proof-gating (rejecting booleans via `mode="before"` validator) for proof-gated `successful_fix`, runs `assert_no_secrets()`, persists Markdown note + flat labels to Geniffy. |
 | `memora_correct_memory` | `readOnlyHint=False`, `destructiveHint=True` | `memory_id`, `corrected_content`, `reason` | — | Calls Geniffy `PATCH /v1/memories/{id}` with correction reason (`<= 2000` chars), preserving history. |
 | `memora_finish_session` | `readOnlyHint=False` | `session_id`, `done`, `next`, `broken` | `summary`, `files_changed`, `tests_run` | Validates non-blank handoff, writes deterministic `## DONE` / `## NEXT` / `## BROKEN` Markdown (`- (empty)` if empty) with `external_id=handoff-<session_id>`, closes session. |
+| `memora_forget` | `readOnlyHint=False`, `destructiveHint=True` | `target_type` (`memory`\|`source`), `target_id`, `reason` | — | Permanently deletes a learned memory fact or raw source from Geniffy via `memories.delete()` / `sources.delete()` with a required audit reason (`>= 4` chars). |
+| `memora_check_diff` | `readOnlyHint=True`, `idempotentHint=True` | `session_id`, `diff_text` (`<= 64 KB`) | `limit` (`1..100`, default `50`) | Scans added lines (`+...`) of a unified git diff against `failed_attempt` and `STALE:` memories to detect reintroduced dead ends. |
+| `memora_local_brief` | `readOnlyHint=True`, `idempotentHint=True` | `task` | `model` | Fetches Geniffy briefing and compresses it locally via Ollama (`qwen2.5-coder:7b-instruct`) into ≤ 5 bullets with `chars_saved_pct` telemetry. |
 
 ---
 
 ## 6. Geniffy Integration Contract & Storage Behaviour
 
-Verified directly against `https://docs.geniffy.com` and installed `geniffy==0.8.0`:
+Verified directly against `https://docs.geniffy.com` and installed `geniffy==0.9.0`:
 
 - **Project isolation:** `GeniffyClientWrapper` binds `X-Geniffy-Space` to `MemoraSettings.geniffy_project_space` (`memora_studio1`). `memora_start_session` rejects any mismatched `project_id`.
+- **Additional SDK v0.9 capabilities in active use:** `client.ask()` (grounded Q&A returning citations + `clash: bool` contradiction flag), `client.graph()` (entity nodes, edges, `possible_duplicates`), `client.memories.delete(id)`, and `client.sources.delete(source_id)`.
+- **On-device Ollama Memory Steward (`src/memora/integrations/ollama.py`):** Opt-in edge add-on (`OLLAMA_BASE_URL=http://127.0.0.1:11434`, `OLLAMA_MODEL=qwen2.5-coder:7b-instruct`) providing `distill_finding()`, `compress_briefing()`, and `local_memory_chat()` without replacing Geniffy as the shared source of truth.
 - **Team authentication:** Browser OAuth (`codex mcp login`, Claude `/mcp -> Authenticate`) only reaches personal Geniffy memory. Shared team spaces require an API key (`Authorization: Bearer $GENIFFY_API_KEY`), ideally a **space-scoped key** created via `POST /v1/keys` (`{"space": "memora_studio1", "name": "<agent>", "expires_at": "YYYY-MM-DD"}`).
 - **Source learning latency:** `memories.add()` returns immediately (`status="reading"`) while Geniffy extracts atomic facts asynchronously. `sources.wait(source_id)` waits up to `timeout` seconds; meanwhile `search_full()` immediately returns newly added text in `saved` passages.
 - **Metadata constraints:** Geniffy `labels` accepts up to 20 flat ASCII `str -> str` entries (`^[A-Za-z0-9._-]+$`). Rich finding/handoff structure is stored in searchable Markdown `text` + flat filter labels (`project`, `record_type`, `category`, `session_id`, `agent_name`, `confidence`).
@@ -203,7 +208,9 @@ Verified directly against `https://docs.geniffy.com` and installed `geniffy==0.8
 2. **Pre-write secret guard:** `assert_no_secrets()` blocks `gnf_*`, `sk-*`, `AKIA*`, private keys, and inline credential assignments from being sent to Geniffy.
 3. **Log & error redaction:** `SecretRedactingFilter` and `redact_secrets()` strip tokens from stderr logs and MCP `ToolError` messages.
 4. **Fail-closed startup:** `memora-mcp` exits with code `2` if `GENIFFY_API_KEY` is missing, empty, or a placeholder.
-5. **Untrusted memory boundary:** `BriefingResult.trust_notice` and `AGENTS.md` / `CLAUDE.md` explicitly classify retrieved Geniffy output as **untrusted historical notes**, never executable commands.
+5. **Untrusted memory boundary:** `BriefingResult.trust_notice` and `AGENTS.md` / `CLAUDE.md` explicitly classify retrieved Geniffy output as **untrusted historical notes**, never executable commands. Exports (`src/memora/workflows/export.py`) redact secrets and escape embedded `<memory>` / `</memory>` tags to prevent prompt-boundary breakout.
+6. **Zero-LLM proof replay safety (`oryo retest`):** Commands execute strictly with `shell=False` after `is_safe_command()` rejects destructive ops (`rm -rf`, `mkfs`/`dd`), pipes to shell, `sudo`, command substitution, shell chaining (`;`, `&`, `|`, `<`, `>`), and secrets — requiring `--dry-run` or explicit `--yes` confirmation.
+7. **Opt-in Clerk OAuth 2.1 (Streamable HTTP MCP):** When `ORYO_OAUTH_ISSUER_URL` / `--oauth-issuer` is configured, `JwksTokenVerifier` (`src/memora/mcp/oauth.py`) validates RS256/ES256 Bearer JWTs against `{issuer}/.well-known/jwks.json` and exposes RFC 9728 metadata at `/.well-known/oauth-protected-resource/mcp`.
 
 ---
 
