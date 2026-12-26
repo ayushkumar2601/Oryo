@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shutil
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from memora.config.settings import load_settings
@@ -38,6 +38,40 @@ from .ui import (
     style,
 )
 
+RGB_ORANGE = (249, 115, 22)
+
+AGENT_BRAND_COLORS: dict[str, tuple[int, int, int]] = {
+    "claude": RGB_ORANGE,
+    "kiro": RGB_VIOLET,
+    "antigravity": RGB_BLUE,
+    "gemini": RGB_CYAN,
+    "codex": RGB_GREEN,
+    "local_llm": RGB_AMBER,
+}
+
+_KNOWN_AGENTS = ("claude", "kiro", "antigravity", "gemini", "codex", "local_llm")
+_DISPLAY_NAMES: dict[str, str] = {
+    "claude": "Claude",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "gemini": "Gemini",
+    "codex": "Codex",
+    "local_llm": "Local Qwen",
+}
+
+
+def _detect_agent_from_memory(text: str, source_title: str | None) -> str | None:
+    haystack = f"{source_title or ''}\n{text}".lower()
+    if "ollama" in haystack or "qwen" in haystack or "distilled by" in haystack:
+        return "local_llm"
+    for name in ("claude", "kiro", "antigravity", "gemini", "codex"):
+        if f"agent: {name}" in haystack or f"sess-{name}" in haystack or f"{name}-" in haystack:
+            return name
+    for name in ("claude", "kiro", "antigravity", "gemini", "codex"):
+        if name in haystack:
+            return name
+    return None
+
 
 @dataclass(frozen=True)
 class TelemetrySnapshot:
@@ -55,13 +89,14 @@ class TelemetrySnapshot:
     agent_states: list[tuple[str, str, str]]
     mcp_tool_count: int
     source_label: str
+    agent_contributions: dict[str, int] = field(default_factory=dict)
 
 
 def collect_telemetry_snapshot(
     *,
     home: Path | None = None,
     workspace: Path | None = None,
-    mcp_tool_count: int = 5,
+    mcp_tool_count: int = 8,
 ) -> TelemetrySnapshot:
     """Collect real Geniffy timing, Skills Review stats, and IDE MCP readiness."""
     ws = workspace or Path.cwd()
@@ -74,6 +109,7 @@ def collect_telemetry_snapshot(
     draft_lessons = 0
     open_findings = 0
     review_first = False
+    agent_contributions: dict[str, int] = {a: 0 for a in _KNOWN_AGENTS}
 
     try:
         settings = load_settings(env_file=env_file)
@@ -89,6 +125,15 @@ def collect_telemetry_snapshot(
             draft_lessons = review.draft_lessons
             open_findings = review.open_findings
             review_first = review.review_first
+            try:
+                for mem in wrapper.client.memories.iter():
+                    src = getattr(mem, "source", None)
+                    title = getattr(src, "title", None) if src else None
+                    detected = _detect_agent_from_memory(str(getattr(mem, "text", "")), title)
+                    if detected:
+                        agent_contributions[detected] = agent_contributions.get(detected, 0) + 1
+            except Exception:
+                pass
         finally:
             wrapper.close()
     except MemoraError:
@@ -128,6 +173,7 @@ def collect_telemetry_snapshot(
         agent_states=agent_states,
         mcp_tool_count=mcp_tool_count,
         source_label="Live Geniffy + Local MCP Probe",
+        agent_contributions=agent_contributions,
     )
 
 
@@ -253,9 +299,47 @@ def render_telemetry_graphs(snapshot: TelemetrySnapshot) -> str:
         width=52,
     )
 
+    # Bottom: Agent Work & Contribution Graph (color-coded per AI agent).
+    contribs = snapshot.agent_contributions or {a: 0 for a in _KNOWN_AGENTS}
+    total_work = sum(contribs.values())
+    max_work = max(1, *contribs.values())
+    contrib_rows: list[str] = []
+    for agent_name in _KNOWN_AGENTS:
+        count = contribs.get(agent_name, 0)
+        rgb = AGENT_BRAND_COLORS[agent_name]
+        pct = int(round((count / total_work) * 100)) if total_work > 0 else 0
+        ratio = count / max_work if total_work > 0 else 0.0
+        bar_filled = round(ratio * 28) if count > 0 else 0
+        bar_empty = 28 - bar_filled
+        bar_str = (
+            style("█" * bar_filled, rgb=rgb, bold=True)
+            + style("░" * bar_empty, rgb=RGB_MUTED, dim=True)
+        )
+        dot = style("●", rgb=rgb, bold=True)
+        display = _DISPLAY_NAMES.get(agent_name, agent_name.capitalize())
+        label = style(display.ljust(13), rgb=RGB_WHITE, bold=True)
+        stats_txt = style(f"{count:>2} memories ({pct:>2}%)", rgb=rgb if count > 0 else RGB_MUTED)
+        contrib_rows.append(f"  {dot} {label} {bar_str}  {stats_txt}")
+
+    contrib_rows.append("")
+    contrib_rows.append(
+        style(
+            f"  Total attributed memories scanned: {total_work} in space '{snapshot.space}' "
+            "(Claude=orange · Kiro=violet · Antigravity=blue · "
+            "Gemini=cyan · Codex=green · Local Qwen=amber)",
+            rgb=RGB_MUTED,
+        )
+    )
+    contrib_panel = render_panel(
+        "AGENT WORK & CONTRIBUTION GRAPH",
+        contrib_rows,
+        border_rgb=RGB_ORANGE,
+        width=116,
+    )
+
     term_cols = shutil.get_terminal_size((120, 40)).columns
     if term_cols >= 108:
         top_grid = hstack_panels(top_left, top_right, gap=2)
         bot_grid = hstack_panels(bot_left, bot_right, gap=2)
-        return f"{top_grid}\n\n{bot_grid}"
-    return f"{top_left}\n\n{top_right}\n\n{bot_left}\n\n{bot_right}"
+        return f"{top_grid}\n\n{bot_grid}\n\n{contrib_panel}"
+    return f"{top_left}\n\n{top_right}\n\n{bot_left}\n\n{bot_right}\n\n{contrib_panel}"

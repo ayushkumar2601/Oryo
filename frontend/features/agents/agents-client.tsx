@@ -21,10 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { agentsApi, membersApi, sessionsApi } from "@/lib/api/endpoints";
+import { agentsApi, membersApi, memoryApi, sessionsApi } from "@/lib/api/endpoints";
 import { formatTimestamp } from "@/lib/utils";
 import { useToast } from "@/providers/toast-provider";
 import type { AgentProvider, ConnectionStatus } from "@/types/api";
+import { AgentContributionsChart } from "./agent-contributions-chart";
 
 export function AgentsClient({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
@@ -48,6 +49,11 @@ export function AgentsClient({ projectId }: { projectId: string }) {
   const sessionsQuery = useQuery({
     queryKey: ["project", projectId, "sessions"],
     queryFn: ({ signal }) => sessionsApi.list(projectId, { limit: 100, offset: 0 }, signal),
+  });
+  const memoryQuery = useQuery({
+    queryKey: ["project", projectId, "memory", "context", "agents-chart"],
+    queryFn: ({ signal }) => memoryApi.context(projectId, { limit: 50 }, signal),
+    retry: false,
   });
 
   const sessionCountByAgent = React.useMemo(() => {
@@ -246,6 +252,12 @@ export function AgentsClient({ projectId }: { projectId: string }) {
           </CardContent>
         </Card>
       )}
+
+      <AgentContributionsChart
+        agents={agentsQuery.data?.items ?? []}
+        sessions={sessionsQuery.data?.items ?? []}
+        memories={memoryQuery.data?.memories ?? []}
+      />
     </div>
   );
 }

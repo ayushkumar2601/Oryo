@@ -75,6 +75,16 @@ def _extract_tokens(text: str) -> set[str]:
     }
 
 
+_NEGATIVE_PHRASES = (
+    "failed",
+    "dead end",
+    "truncat",
+    "overdraft",
+    "exceeding the expected limit",
+    "do not repeat",
+)
+
+
 def _classify_negative_memory(mem: MemoryItem) -> str | None:
     text = (mem.text or "").strip()
     upper = text.upper()
@@ -82,17 +92,21 @@ def _classify_negative_memory(mem: MemoryItem) -> str | None:
         return "stale"
     if "[FAILED_ATTEMPT]" in upper or "CATEGORY: FAILED_ATTEMPT" in upper or "[DEAD END]" in upper:
         return "failed_attempt"
+    if mem.kind == "mistake":
+        return "failed_attempt"
+    lower = text.lower()
+    if any(phrase in lower for phrase in _NEGATIVE_PHRASES) and "fixed" not in lower:
+        return "failed_attempt"
     return None
 
 
 def _extract_memory_files(text: str) -> list[str]:
     match = _FILES_AFFECTED_RE.search(text)
-    if not match:
-        return []
-    raw = match.group(1).strip()
-    if not raw or raw.lower() == "none":
-        return []
-    return [part.strip() for part in raw.split(",") if part.strip()]
+    if match:
+        raw = match.group(1).strip()
+        if raw and raw.lower() != "none":
+            return [part.strip() for part in raw.split(",") if part.strip()]
+    return re.findall(r"\b[A-Za-z0-9_/-]+\.(?:py|ts|tsx|js|jsx|sql|go|rs)\b", text)
 
 
 def _extract_memory_title(mem: MemoryItem) -> str:

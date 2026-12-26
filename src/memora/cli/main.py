@@ -20,7 +20,7 @@ from memora.config.settings import load_settings
 from memora.core.exceptions import MemoraError
 from memora.integrations.geniffy.briefing import UNTRUSTED_MEMORY_NOTICE
 from memora.integrations.geniffy.client import GeniffyClientWrapper
-from memora.integrations.geniffy.operations import GeniffyMemory
+from memora.integrations.geniffy.operations import GeniffyMemory, MemoryItem
 from memora.integrations.ollama import compress_briefing, distill_finding
 from memora.mcp.server import main as mcp_main
 from memora.mcp.server import resolve_credentials_env_file, run_http_server
@@ -597,10 +597,32 @@ def cmd_retest(args: argparse.Namespace) -> int:
         return 2
 
     try:
-        items = memory.list_memories(limit=50, labels={"category": "successful_fix"})
-        if not items:
-            search_res = memory.search("SUCCESSFUL_FIX Verification Command", limit=50)
-            items = search_res.memories
+        items = list(memory.list_memories(limit=50, labels={"category": "successful_fix"}))
+        search_res = memory.search("SUCCESSFUL_FIX Verification Command", limit=50)
+        items.extend(search_res.memories)
+        for idx, passage in enumerate(search_res.saved):
+            text = str(passage.get("text") or passage.get("content") or "").strip()
+            if text:
+                items.append(MemoryItem(id=-(idx + 1), text=text, kind="saved"))
+        try:
+            src_page = wrapper.client.sources.list(limit=30)
+            for s_idx, src in enumerate(getattr(src_page, "sources", None) or []):
+                labels = getattr(src, "labels", None) or {}
+                if labels.get("has_proof") == "true" or labels.get("category") == "successful_fix":
+                    raw_src = wrapper.client.sources.text(src.id)
+                    raw_text = str(getattr(raw_src, "text", raw_src) or "").strip()
+                    if raw_text:
+                        items.append(
+                            MemoryItem(
+                                id=-(1000 + s_idx),
+                                text=raw_text,
+                                kind="source",
+                                source_id=str(src.id),
+                                source_title=getattr(src, "title", None),
+                            )
+                        )
+        except Exception:
+            pass
     except MemoraError as exc:
         sys.stderr.write(f"oryo retest: Geniffy error: {redact_secrets(str(exc))}\n")
         return 2
@@ -698,7 +720,13 @@ def cmd_check(args: argparse.Namespace) -> int:
         return 2
 
     try:
-        items = memory.list_memories(limit=max(1, min(limit, 100)))
+        items = list(memory.list_memories(limit=max(1, min(limit, 100))))
+        search_res = memory.search("FAILED_ATTEMPT dead end STALE", limit=min(50, limit))
+        items.extend(search_res.memories)
+        for idx, passage in enumerate(search_res.saved):
+            text = str(passage.get("text") or passage.get("content") or "").strip()
+            if text:
+                items.append(MemoryItem(id=-(idx + 1), text=text, kind="saved"))
         result = check_diff_against_memory(diff_text, items)
     except MemoraError as exc:
         sys.stderr.write(f"oryo check: {redact_secrets(str(exc))}\n")

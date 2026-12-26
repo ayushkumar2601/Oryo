@@ -266,7 +266,26 @@ class MemoraWorkflow:
     ) -> DiffCheckResult:
         """Check a unified git diff against recorded failed_attempt and STALE memories."""
         self.get_session(session_id)
-        memories = self._memory.list_memories(limit=max(1, min(limit, 100)))
+        capped = max(1, min(limit, 100))
+        memories = list(self._memory.list_memories(limit=capped))
+        try:
+            search_res = self._memory.search("FAILED_ATTEMPT dead end STALE", limit=min(50, capped))
+            memories.extend(search_res.memories)
+            for idx, passage in enumerate(search_res.saved):
+                text = str(passage.get("text") or passage.get("content") or "").strip()
+                if text:
+                    from memora.integrations.geniffy.operations import MemoryItem
+
+                    memories.append(
+                        MemoryItem(
+                            id=-(idx + 1),
+                            text=text,
+                            kind="saved",
+                            source_id=str(passage.get("source_id") or "") or None,
+                        )
+                    )
+        except Exception:
+            pass
         return check_diff_against_memory(diff_text, memories)
 
     def correct_memory(
