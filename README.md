@@ -58,7 +58,7 @@ Oryo is a project-scoped persistent memory and structured handoff layer that let
 ## Core Facts
 
 - **Project-scoped persistence:** All coding agents attached to a repository read and write through a single Geniffy memory space (`memora_studio1` by default), enforced server-side via `X-Geniffy-Space` headers and validated against `trusted_project_id`.
-- **5-tool stdio MCP runtime:** `oryo-mcp` (compatibility entrypoint `memora-mcp`) exposes `memora_start_session`, `memora_search_history`, `memora_record_finding`, `memora_correct_memory`, and `memora_finish_session` with strict Pydantic v2 (`extra="forbid"`) schemas.
+- **8-tool MCP runtime (stdio + Streamable HTTP):** `oryo-mcp` (compatibility entrypoint `memora-mcp`) exposes `memora_start_session`, `memora_search_history`, `memora_record_finding`, `memora_correct_memory`, `memora_finish_session`, `memora_forget`, `memora_check_diff`, and `memora_local_brief` with strict Pydantic v2 (`extra="forbid"`) schemas — locally over `stdio` or remotely via `oryo mcp --http` with opt-in **Clerk OAuth 2.1 + RFC 9728** discovery.
 - **One-command multi-IDE setup:** `oryo init` verifies Geniffy `/v1/me`, saves keys cleanly at `~/.config/oryo/credentials.env` (`chmod 0600`), and wires **Kiro**, **Antigravity**, **Gemini CLI**, **Claude Code**, and **Codex** without embedding `GENIFFY_API_KEY` inside editor configs.
 - **Measurable dead-end reduction:** Across controlled `n=3` vs. `n=3` two-subprocess `stdio` evaluations (`demo/synthetic_pool_app`), repeated dead-end failures fell from **`3/3` (`1.0`/trial, Memory OFF)** to **`0/3` (`0.0`/trial, Memory ON)** with **`18` relevant findings** recalled per run; and in the live `oryo-demo-app` IDE handoff, a fresh **Antigravity** session inherited **Kiro**'s exact root-cause fix and passed all `5` pytest specs on its first edit.
 
@@ -583,15 +583,34 @@ cd frontend && npm install && npm run dev
 
 ## MCP Integration
 
-`oryo-mcp` (and compatibility binary `memora-mcp`) exposes five workflow tools using strict Pydantic v2 input schemas (`extra="forbid"`) in [`src/memora/mcp/schemas.py`](src/memora/mcp/schemas.py):
+`oryo-mcp` (and compatibility binary `memora-mcp`) exposes **8 workflow tools** using strict Pydantic v2 input schemas (`extra="forbid"`) in [`src/memora/mcp/schemas.py`](src/memora/mcp/schemas.py), over both local **`stdio`** and remote stateless **Streamable HTTP** (`oryo mcp --http --port 8001`):
 
 | Tool Name | Key Arguments | Output / Behavior |
 |---|---|---|
 | `memora_start_session` | `task`, `agent_name`, `project_id`, `developer_id?` | Returns `session_id`, `briefing_text`, categorized `context`, and `outstanding_handoffs`. |
 | `memora_search_history` | `query`, `session_id`, `category?`, `limit?` | Returns matching `findings` and `briefing_text` scoped to `trusted_project_id`. |
-| `memora_record_finding` | `session_id`, `category`, `title`, `content`, `evidence`, `files_affected`, `confidence` | Runs `assert_no_secrets()`, persists structured Markdown to Geniffy, returns `source_id`. |
+| `memora_record_finding` | `session_id`, `category`, `title`, `content`, `evidence`, `files_affected`, `confidence`, `verification_command?`, `exit_code?`, `commit_sha?` | Runs `assert_no_secrets()`, enforces proof-gating (`exit_code === 0`, rejecting booleans) when proof fields are supplied on `successful_fix`, persists Markdown + labels to Geniffy. |
 | `memora_correct_memory` | `memory_id`, `corrected_content`, `reason` | Calls Geniffy `memories.correct()` (`<= 2000` chars) and rejects invalid/nonexistent IDs safely. |
 | `memora_finish_session` | `session_id`, `done[]`, `next[]`, `broken[]`, `summary?`, `files_changed[]`, `tests_run[]` | Persists canonical handoff Markdown (`persisted: true`) and closes the session. |
+| `memora_forget` | `target_type` (`memory`\|`source`), `target_id`, `reason` | Permanently deletes a learned memory fact or ingested source from Geniffy with a required audit reason. |
+| `memora_check_diff` | `session_id`, `diff_text` (max 64 KB), `limit?` | Scans added lines of a unified git diff against recorded `failed_attempt` and `STALE:` memories to catch reintroduced dead ends. |
+| `memora_local_brief` | `task`, `model?` | Fetches a Geniffy briefing and compresses it locally via Ollama (`qwen2.5-coder:7b-instruct`) into ≤ 5 bullets with `% saved` telemetry. |
+
+### Remote Streamable HTTP MCP & Opt-In Clerk OAuth 2.1
+
+For web/mobile clients (e.g., ChatGPT Connectors / Claude Web) that cannot spawn local `stdio` processes:
+
+```bash
+# Unauthenticated local HTTP MCP (for local tunneling tests)
+oryo mcp --http --port 8001
+
+# Opt-in Clerk OAuth 2.1 (RS256 JWKS verification + RFC 9728 discovery)
+oryo mcp --http --port 8001 \
+  --oauth-issuer https://<your-instance>.clerk.accounts.dev \
+  --public-url https://<your-public-host>/mcp
+```
+
+When `--oauth-issuer` (or `ORYO_OAUTH_ISSUER_URL`) is set, [`src/memora/mcp/oauth.py`](src/memora/mcp/oauth.py) validates Bearer JWTs against `{issuer}/.well-known/jwks.json` and exposes `/.well-known/oauth-protected-resource/mcp`. Local `stdio` and unauthenticated `--http` modes remain 100% unchanged when unset.
 
 ### Agent Setup Examples
 
