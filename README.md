@@ -672,12 +672,14 @@ Oryo separates offline unit/API suites from env-gated live Geniffy and multi-sub
 | Suite / Check | Command | Observed Result | Scope & Conditions |
 |---|---|---|---|
 | **Python Lint & Bytecode** | `.venv/bin/ruff check src tests scripts demo` | **PASS** (`All checks passed!`) | Verified after latest CLI edits |
-| **Offline Python & CLI Suite** | `.venv/bin/pytest -v` | **`85 passed, 3 skipped`** | Covers config, workflows, CLI (`test_cli.py`), API (`test_api.py`, `test_api_comprehensive.py`), Postgres (`test_postgres_integration.py`), security; 3 live-key tests skipped when `GENIFFY_API_KEY` is not exported |
+| **Offline Python & CLI Suite** | `.venv/bin/pytest -v` | **`117 passed, 3 skipped`** (`3.51s`) | Covers config, workflows, CLI, API, Postgres (`test_postgres_integration.py`), proof-gate/retest, diff guardrail, forget, export, ask/graph/hook, Ollama steward, and security; 3 live-key tests skipped when `GENIFFY_API_KEY` is not exported |
+| **Live Ollama + Geniffy Smoke Test** | `.venv/bin/oryo recall "Review oryo-demo-app" --local` & `oryo distill --json` | **`5,978 → 600 chars` (`90.0% saved`)** | Live `memora_studio1` briefing compressed on-device via `qwen2.5-coder:7b-instruct` with `UNTRUSTED_CONTEXT_ONLY` notice |
+| **Live Clerk OAuth 2.1 HTTP MCP** | `curl -i .../mcp` & `/.well-known/oauth-protected-resource/mcp` | **`401` challenge + `200 OK` metadata** | Verified RS256 JWKS discovery & RFC 9728 protected-resource metadata over HTTPS |
 | **Synthetic Pool Fixture** | `.venv/bin/pytest demo/synthetic_pool_app/test_pool_lifecycle.py -v` | **`3 passed`** | Deterministic bug, dead-end, and shutdown fix |
 | **Live Geniffy + 2-Subprocess MCP E2E** | `set -a && source .env && set +a && .venv/bin/pytest -v` | **`79 passed, 0 skipped`** *(recorded prior to CLI addition; see [`docs/TEST_EXECUTION_RESULTS.md`](docs/TEST_EXECUTION_RESULTS.md))* | Real OS child processes (`antigravity` → `memora_studio1` → fresh `kiro`), real Geniffy SDK/MCP calls, Docker PostgreSQL 16 |
 | **Controlled Evaluation Harness** | `.venv/bin/python scripts/run_phase4_demo.py --run ...` + `n=3` OFF/ON script | **`0/3` vs `3/3` repeated dead ends** | Persisted 6 `EvaluationRun` rows to Postgres (`~0.19s` OFF vs `~1.99s` ON due to HTTPS roundtrips) |
-| **CLI Demo & Telemetry Graphs** | `./scripts/run_cli_demo.sh --fast` & `.venv/bin/oryo stats` | **PASS** (`exit 0`) | Live `memora_studio1` auth + 5 stdio MCP tools + Braille telemetry |
-| **Frontend Checks & Build** | `cd frontend && npm run typecheck && npm run lint && npm run test && npm run build` | **`17 passed (6 files)`**, build **PASS** | Covers BFF path-traversal/CSRF security, Memory Explorer, `/docs` light/dark & TOC, landing terminal |
+| **CLI Demo & Telemetry Graphs** | `./scripts/run_cli_demo.sh --fast` & `.venv/bin/oryo stats` | **PASS** (`exit 0`) | Live `memora_studio1` auth + 8 MCP tools + Braille telemetry |
+| **Frontend Checks & Build** | `cd frontend && npm run typecheck && npm run lint && npm run test && npm run build` | **`19 passed (7 files)`**, build **PASS** | Covers BFF path-traversal/CSRF security, Memory Explorer (Ask, Forget, Export, Local Ollama Chat), Replay Widget, `/docs` light/dark & TOC, landing terminal |
 
 ### Known Limitations & Honest Disclosure
 
@@ -699,9 +701,9 @@ oryo/
 ├── frontend/                      # Next.js 16 Dashboard, Sky Tear one-pager (/), static Docs (/docs)
 │   ├── app/                       # App Router pages, BFF /api/auth/* & /api/memora/[...path], /docs
 │   ├── components/ui/             # Design primitives (Button, Card, Select, StatusBadge, etc.)
-│   ├── features/                  # auth, dashboard, landing, docs, memory, sessions, handoffs, evals
+│   ├── features/                  # auth, dashboard, landing (+ replay widget), docs, memory (+ graph & Ollama chat), agents (+ contributions chart), sessions, handoffs, evals
 │   ├── public/                    # Static assets + downloadable SKILL.md
-│   └── __tests__/                 # 6 Vitest test suites (17 tests)
+│   └── __tests__/                 # 7 Vitest test suites (19 tests)
 ├── public/                        # Complete hierarchical screenshots: landingss, ide-prompt-results, terminal-pytest, oryo-cli, web-app, genify
 ├── readme-assets/                 # Studio1 Buildathon 2026 official banners, icons & template specs
 ├── scripts/                       # check_environment.py, verify_geniffy.py, run_demo_workflow.py, run_phase4_demo.py, run_cli_demo.sh
