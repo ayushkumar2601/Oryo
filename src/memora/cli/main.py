@@ -8,6 +8,7 @@ import getpass
 import json
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -17,10 +18,20 @@ from pathlib import Path
 from memora import __version__
 from memora.config.settings import load_settings
 from memora.core.exceptions import MemoraError
+from memora.integrations.geniffy.briefing import UNTRUSTED_MEMORY_NOTICE
 from memora.integrations.geniffy.client import GeniffyClientWrapper
+from memora.integrations.geniffy.operations import GeniffyMemory
+from memora.integrations.ollama import compress_briefing, distill_finding
 from memora.mcp.server import main as mcp_main
-from memora.mcp.server import resolve_credentials_env_file
+from memora.mcp.server import resolve_credentials_env_file, run_http_server
 from memora.utils.logging import redact_secrets
+from memora.workflows.guardrail import check_diff_against_memory, format_diff_report_markdown
+from memora.workflows.hooks import (
+    inspect_pre_commit_hook,
+    install_pre_commit_hook,
+    uninstall_pre_commit_hook,
+)
+from memora.workflows.retest import extract_proof_commands, run_proof_retest
 
 from .credentials import (
     default_credentials_path,
@@ -562,6 +573,332 @@ def cmd_stats(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_cli_memory() -> tuple[GeniffyClientWrapper, GeniffyMemory]:
+    """Load validated Geniffy settings from env/credentials file for CLI commands."""
+    env_file = resolve_credentials_env_file()
+    settings = load_settings(env_file)
+    wrapper = GeniffyClientWrapper(settings)
+    return wrapper, GeniffyMemory(wrapper)
+
+
+def cmd_retest(args: argparse.Namespace) -> int:
+    """Replay proof-gated `successful_fix` verification commands with zero LLM calls."""
+    raw_cwd = getattr(args, "cwd", None)
+    cwd = Path(raw_cwd).expanduser().resolve() if raw_cwd else Path.cwd()
+    dry_run = bool(getattr(args, "dry_run", False))
+    auto_yes = bool(getattr(args, "yes", False))
+    as_json = bool(getattr(args, "json", False))
+    timeout = float(getattr(args, "timeout", 120.0))
+
+    try:
+        wrapper, memory = _load_cli_memory()
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo retest: configuration error: {redact_secrets(str(exc))}\n")
+        return 2
+
+    try:
+        items = memory.list_memories(limit=50, labels={"category": "successful_fix"})
+        if not items:
+            search_res = memory.search("SUCCESSFUL_FIX Verification Command", limit=50)
+            items = search_res.memories
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo retest: Geniffy error: {redact_secrets(str(exc))}\n")
+        return 2
+    finally:
+        wrapper.close()
+
+    commands = extract_proof_commands(items)
+    if not commands:
+        if as_json:
+            empty_payload = {
+                "total": 0,
+                "passed": 0,
+                "regressions": 0,
+                "skipped": 0,
+                "llm_calls": 0,
+                "results": [],
+            }
+            sys.stdout.write(json.dumps(empty_payload, indent=2) + "\n")
+        else:
+            sys.stdout.write("No proof-gated successful_fix commands found in Geniffy memory.\n")
+        return 0
+
+    if not dry_run and not auto_yes:
+        sys.stdout.write(f"{UNTRUSTED_MEMORY_NOTICE}\n\nCommands discovered:\n")
+        for idx, c in enumerate(commands, start=1):
+            sys.stdout.write(f"  {idx}. {c.title}: {c.command}\n")
+        if not sys.stdin.isatty():
+            sys.stderr.write(
+                "oryo retest: non-interactive shell; "
+                "pass --yes to execute or --dry-run to preview.\n"
+            )
+            return 2
+        answer = input("Execute these commands locally? [y/N]: ").strip().lower()
+        if answer not in {"y", "yes"}:
+            dry_run = True
+
+    report = run_proof_retest(commands, cwd=cwd, dry_run=dry_run, timeout=timeout)
+    if as_json:
+        sys.stdout.write(json.dumps(report.model_dump(mode="json"), indent=2) + "\n")
+    else:
+        sys.stdout.write(f"{report.trust_notice}\n\n")
+        for r in report.results:
+            label = r.status.upper()
+            extra = f" ({r.duration_ms:.0f}ms)" if r.duration_ms else ""
+            detail = f" — {r.reason}" if r.reason else ""
+            sys.stdout.write(f"[{label}] {r.title}: `{r.command}`{extra}{detail}\n")
+        sys.stdout.write(
+            f"\nSummary: {report.passed} passed, {report.regressions} regressions, "
+            f"{report.skipped} skipped (0 LLM calls)\n"
+        )
+    return 1 if report.regressions > 0 else 0
+
+
+def _read_cli_diff(args: argparse.Namespace) -> str:
+    if getattr(args, "file", None):
+        diff_path = Path(args.file).expanduser()
+        if not diff_path.is_file():
+            raise MemoraError(f"Diff file not found: {diff_path}")
+        return diff_path.read_text(encoding="utf-8", errors="replace")
+    if getattr(args, "staged", False):
+        proc = subprocess.run(
+            ["git", "diff", "--cached"],
+            shell=False,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise MemoraError(proc.stderr.strip() or "git diff --cached failed.")
+        return proc.stdout
+    diff_range = getattr(args, "diff", None)
+    if diff_range:
+        proc = subprocess.run(
+            ["git", "diff", str(diff_range)],
+            shell=False,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise MemoraError(proc.stderr.strip() or f"git diff {diff_range} failed.")
+        return proc.stdout
+    raise MemoraError("Specify one of --diff RANGE, --staged, or --file PATCH.")
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    """Check a git diff against recorded failed_attempt and STALE memories."""
+    output_format = str(getattr(args, "format", "text"))
+    limit = int(getattr(args, "limit", 50))
+    try:
+        diff_text = _read_cli_diff(args)
+        wrapper, memory = _load_cli_memory()
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo check: {redact_secrets(str(exc))}\n")
+        return 2
+
+    try:
+        items = memory.list_memories(limit=max(1, min(limit, 100)))
+        result = check_diff_against_memory(diff_text, items)
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo check: {redact_secrets(str(exc))}\n")
+        return 2
+    finally:
+        wrapper.close()
+
+    if output_format == "json":
+        sys.stdout.write(json.dumps(result.model_dump(mode="json"), indent=2) + "\n")
+    elif output_format == "markdown":
+        sys.stdout.write(format_diff_report_markdown(result) + "\n")
+    else:
+        sys.stdout.write(
+            f"Oryo check: {result.status.upper()} "
+            f"({len(result.files_changed)} files, {result.checked_memories} memories checked, "
+            f"{len(result.warnings)} warnings)\n"
+        )
+        for w in result.warnings:
+            tokens = ", ".join(w.matched_tokens)
+            sys.stdout.write(
+                f"  - [{w.severity.upper()}] {w.title} (id={w.memory_id}, tokens={tokens})\n"
+            )
+    return 0 if result.status == "clean" else 1
+
+
+def cmd_hook(args: argparse.Namespace) -> int:
+    """Install, uninstall, or inspect the Oryo git pre-commit guardrail hook."""
+    action = str(args.hook_action)
+    repo_root = Path(getattr(args, "repo", None) or Path.cwd()).expanduser().resolve()
+    try:
+        if action == "install":
+            path = install_pre_commit_hook(repo_root, force=bool(getattr(args, "force", False)))
+            sys.stdout.write(f"Installed Oryo pre-commit hook at {path}\n")
+            sys.stdout.write("Commits will now run `oryo check --staged` automatically.\n")
+            return 0
+        if action == "uninstall":
+            removed = uninstall_pre_commit_hook(repo_root)
+            msg = "Removed Oryo pre-commit hook.\n" if removed else "No Oryo hook installed.\n"
+            sys.stdout.write(msg)
+            return 0
+        info = inspect_pre_commit_hook(repo_root)
+        sys.stdout.write(json.dumps(info, indent=2) + "\n")
+        return 0 if info.get("installed") else 1
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo hook: {redact_secrets(str(exc))}\n")
+        return 2
+
+
+def cmd_ask(args: argparse.Namespace) -> int:
+    """Answer a question strictly from shared Geniffy project memory."""
+    question = str(args.question).strip()
+    as_json = bool(getattr(args, "json", False))
+    try:
+        wrapper, memory = _load_cli_memory()
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo ask: {redact_secrets(str(exc))}\n")
+        return 2
+
+    try:
+        res = memory.ask(question)
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo ask: {redact_secrets(str(exc))}\n")
+        return 2
+    finally:
+        wrapper.close()
+
+    if as_json:
+        payload = {**res.model_dump(mode="json"), "trust_notice": UNTRUSTED_MEMORY_NOTICE}
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+        return 0
+
+    sys.stdout.write(f"{UNTRUSTED_MEMORY_NOTICE}\n\n")
+    if res.clash:
+        sys.stdout.write("[CONTRADICTION DETECTED] Conflicting memories found.\n")
+    if res.answer:
+        sys.stdout.write(f"{res.answer}\n")
+    else:
+        sys.stdout.write(res.message or "No memory supports an answer to that question yet.\n")
+    if res.why:
+        sys.stdout.write(f"\nNote: {res.why}\n")
+    if res.memories:
+        sys.stdout.write("\nCitations:\n")
+        for m in res.memories:
+            snippet = (m.text or "").replace("\n", " ")[:120]
+            sys.stdout.write(f"  - [#{m.id}] {snippet}\n")
+    return 0
+
+
+def cmd_distill(args: argparse.Namespace) -> int:
+    """Distill messy logs/diffs locally via Ollama Qwen into a structured Oryo finding."""
+    file_arg = getattr(args, "file", None)
+    model = getattr(args, "model", None)
+    save = bool(getattr(args, "save", False))
+    as_json = bool(getattr(args, "json", False))
+
+    try:
+        if file_arg:
+            p = Path(file_arg).expanduser()
+            if not p.is_file():
+                raise MemoraError(f"Input file not found: {p}")
+            raw_text = p.read_text(encoding="utf-8", errors="replace")
+        elif not sys.stdin.isatty():
+            raw_text = sys.stdin.read()
+        else:
+            raise MemoraError("Provide --file PATH or pipe text into stdin.")
+
+        distilled = distill_finding(raw_text, model=model)
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo distill: {redact_secrets(str(exc))}\n")
+        return 2
+
+    saved_source_id: str | None = None
+    if save:
+        try:
+            wrapper, memory = _load_cli_memory()
+            try:
+                note = (
+                    f"[{distilled.category.value.upper()}] {distilled.title}\n"
+                    f"Files Affected: {', '.join(distilled.files_affected) or 'none'}\n"
+                    f"Distilled By: ollama:{distilled.model}\n\n"
+                    f"Finding:\n{distilled.content}\n\n"
+                    f"Evidence:\n{distilled.evidence or 'none provided'}"
+                )
+                res = memory.remember(
+                    note,
+                    metadata={
+                        "record_type": "finding",
+                        "category": distilled.category.value,
+                        "distilled_by": distilled.model,
+                    },
+                    title=f"[{distilled.category.value}] {distilled.title}",
+                )
+                saved_source_id = res.source_id
+            finally:
+                wrapper.close()
+        except MemoraError as exc:
+            sys.stderr.write(f"oryo distill --save: {redact_secrets(str(exc))}\n")
+            return 2
+
+    if as_json:
+        payload = distilled.model_dump(mode="json")
+        if saved_source_id:
+            payload["source_id"] = saved_source_id
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+    else:
+        sys.stdout.write(
+            f"Distilled locally via {distilled.model} ({distilled.raw_chars} chars -> "
+            f"[{distilled.category.value}] {distilled.title})\n\n"
+            f"{distilled.content}\n"
+        )
+        if distilled.evidence:
+            sys.stdout.write(f"\nEvidence: {distilled.evidence}\n")
+        if distilled.files_affected:
+            sys.stdout.write(f"Files: {', '.join(distilled.files_affected)}\n")
+        if saved_source_id:
+            sys.stdout.write(f"\nSaved to Geniffy source_id={saved_source_id}\n")
+    return 0
+
+
+def cmd_recall(args: argparse.Namespace) -> int:
+    """Retrieve a Geniffy briefing, optionally compressed locally via Ollama Qwen."""
+    task = str(args.task).strip()
+    use_local = bool(getattr(args, "local", False))
+    model = getattr(args, "model", None)
+    as_json = bool(getattr(args, "json", False))
+
+    try:
+        wrapper, memory = _load_cli_memory()
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo recall: {redact_secrets(str(exc))}\n")
+        return 2
+
+    try:
+        briefing = memory.briefing(task, project=memory.project_id)
+        if use_local:
+            compressed = compress_briefing(task, briefing.briefing_text, model=model)
+            if as_json:
+                sys.stdout.write(json.dumps(compressed.model_dump(mode="json"), indent=2) + "\n")
+            else:
+                sys.stdout.write(f"{compressed.trust_notice}\n\n")
+                sys.stdout.write(
+                    f"[Ollama {compressed.model}: {compressed.raw_chars} -> "
+                    f"{compressed.compressed_chars} chars "
+                    f"({compressed.chars_saved_pct}% saved)]\n\n"
+                )
+                sys.stdout.write(f"{compressed.summary}\n")
+            return 0
+    except MemoraError as exc:
+        sys.stderr.write(f"oryo recall: {redact_secrets(str(exc))}\n")
+        return 2
+    finally:
+        wrapper.close()
+
+    if as_json:
+        sys.stdout.write(json.dumps(briefing.model_dump(mode="json"), indent=2) + "\n")
+    else:
+        sys.stdout.write(f"{briefing.trust_notice}\n\n{briefing.briefing_text}\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="oryo",
@@ -626,7 +963,92 @@ def build_parser() -> argparse.ArgumentParser:
     graphs_p.add_argument("--home", help="Override home directory (for testing).")
     graphs_p.add_argument("--workspace", help="Override workspace directory (default: cwd).")
 
-    sub.add_parser("mcp", help="Run the Oryo stdio MCP server (`oryo-mcp`).")
+    retest_p = sub.add_parser(
+        "retest",
+        help="Replay saved proof-gated successful_fix commands with zero LLM calls.",
+    )
+    retest_p.add_argument("--cwd", help="Working directory for replayed commands.")
+    retest_p.add_argument(
+        "--dry-run", action="store_true", help="Preview commands without executing."
+    )
+    retest_p.add_argument("--yes", "-y", action="store_true", help="Skip confirmation prompt.")
+    retest_p.add_argument("--timeout", type=float, default=120.0, help="Per-command timeout (s).")
+    retest_p.add_argument("--json", action="store_true", help="Emit JSON report.")
+
+    check_p = sub.add_parser(
+        "check",
+        help="Check a git diff against recorded failed_attempt and STALE memories.",
+    )
+    diff_group = check_p.add_mutually_exclusive_group(required=True)
+    diff_group.add_argument("--diff", help="Git diff range, e.g. HEAD~1..HEAD.")
+    diff_group.add_argument("--staged", action="store_true", help="Check staged changes.")
+    diff_group.add_argument("--file", help="Path to unified diff / patch file.")
+    check_p.add_argument(
+        "--format",
+        choices=["text", "markdown", "json"],
+        default="text",
+        help="Output format (default: text).",
+    )
+    check_p.add_argument("--limit", type=int, default=50, help="Max memories to scan (1-100).")
+
+    hook_p = sub.add_parser(
+        "hook",
+        help="Install, uninstall, or inspect the automatic git pre-commit hook.",
+    )
+    hook_p.add_argument("hook_action", choices=["install", "uninstall", "status"])
+    hook_p.add_argument("--repo", help="Git repository root (default: cwd).")
+    hook_p.add_argument("--force", action="store_true", help="Replace an existing non-Oryo hook.")
+
+    ask_p = sub.add_parser(
+        "ask",
+        help="Answer a question strictly from shared Geniffy project memory.",
+    )
+    ask_p.add_argument("question", help="Plain-language question to ask project memory.")
+    ask_p.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    distill_p = sub.add_parser(
+        "distill",
+        help="Distill messy logs/diffs locally via Ollama Qwen into a structured finding.",
+    )
+    distill_p.add_argument("--file", help="Path to raw log/diff file (or pipe via stdin).")
+    distill_p.add_argument("--model", help="Ollama model (default: qwen2.5-coder:7b-instruct).")
+    distill_p.add_argument(
+        "--save", action="store_true", help="Persist distilled finding to Geniffy."
+    )
+    distill_p.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    recall_p = sub.add_parser(
+        "recall",
+        help="Retrieve Geniffy briefing, optionally compressed locally via Ollama Qwen.",
+    )
+    recall_p.add_argument("task", help="Task or bug description to recall.")
+    recall_p.add_argument(
+        "--local",
+        action="store_true",
+        help="Compress briefing locally via Ollama Qwen to save cloud tokens.",
+    )
+    recall_p.add_argument("--model", help="Ollama model (default: qwen2.5-coder:7b-instruct).")
+    recall_p.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    mcp_p = sub.add_parser("mcp", help="Run the Oryo MCP server (`stdio` or `--http`).")
+    mcp_p.add_argument(
+        "--http",
+        action="store_true",
+        help="Serve Streamable HTTP MCP (for ChatGPT/remote connectors via ngrok).",
+    )
+    mcp_p.add_argument("--host", default="127.0.0.1", help="HTTP bind host (default: 127.0.0.1).")
+    mcp_p.add_argument("--port", type=int, default=8001, help="HTTP bind port (default: 8001).")
+    mcp_p.add_argument("--path", default="/mcp", help="HTTP MCP path (default: /mcp).")
+    mcp_p.add_argument(
+        "--oauth-issuer",
+        default=None,
+        help="Optional OAuth 2.1 issuer URL (e.g. Clerk) to protect HTTP MCP.",
+    )
+    mcp_p.add_argument(
+        "--public-url",
+        default=None,
+        help="Optional public HTTPS resource URL (e.g. ngrok /mcp URL) for OAuth discovery.",
+    )
     sub.add_parser("version", help="Show Oryo CLI version.")
     return parser
 
@@ -642,7 +1064,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_demo(args)
     if args.command in {"stats", "graphs"}:
         return cmd_stats(args)
+    if args.command == "retest":
+        return cmd_retest(args)
+    if args.command == "check":
+        return cmd_check(args)
+    if args.command == "hook":
+        return cmd_hook(args)
+    if args.command == "ask":
+        return cmd_ask(args)
+    if args.command == "distill":
+        return cmd_distill(args)
+    if args.command == "recall":
+        return cmd_recall(args)
     if args.command == "mcp":
+        if getattr(args, "http", False):
+            return run_http_server(
+                host=str(args.host),
+                port=int(args.port),
+                path=str(args.path),
+                oauth_issuer_url=args.oauth_issuer,
+                public_url=args.public_url,
+            )
         return mcp_main()
     if args.command == "version":
         sys.stdout.write(f"oryo {__version__}\n")

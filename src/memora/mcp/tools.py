@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import anyio
 from mcp.server.mcpserver import MCPServer
@@ -17,8 +17,11 @@ from memora.utils.logging import get_logger, redact_secrets
 from memora.workflows.session import MemoraWorkflow
 
 from .schemas import (
+    CheckDiffInput,
     CorrectMemoryInput,
     FinishSessionInput,
+    ForgetMemoryInput,
+    LocalBriefInput,
     RecordFindingInput,
     SearchHistoryInput,
     StartSessionInput,
@@ -188,6 +191,18 @@ def register_memora_tools(
             ConfidenceLevel,
             Field(description="Verification confidence: verified, high, medium, or low"),
         ] = ConfidenceLevel.VERIFIED,
+        verification_command: Annotated[
+            str | None,
+            Field(description="Optional command proving a successful_fix (e.g. 'pytest -q')"),
+        ] = None,
+        exit_code: Annotated[
+            int | None,
+            Field(description="Integer exit code (must be 0 for proof-gated successful_fix)"),
+        ] = None,
+        commit_sha: Annotated[
+            str | None,
+            Field(description="Optional git commit SHA anchoring the verified fix"),
+        ] = None,
     ) -> dict[str, Any]:
         try:
             validated = RecordFindingInput(
@@ -198,6 +213,9 @@ def register_memora_tools(
                 evidence=evidence,
                 files_affected=files_affected or [],
                 confidence=confidence,
+                verification_command=verification_command,
+                exit_code=exit_code,
+                commit_sha=commit_sha,
             )
             wf = get_workflow()
             result = await anyio.to_thread.run_sync(
@@ -209,6 +227,9 @@ def register_memora_tools(
                     evidence=validated.evidence,
                     files_affected=validated.files_affected,
                     confidence=validated.confidence,
+                    verification_command=validated.verification_command,
+                    exit_code=validated.exit_code,
+                    commit_sha=validated.commit_sha,
                 )
             )
             return result.model_dump(mode="json")
@@ -311,6 +332,138 @@ def register_memora_tools(
                 )
             )
             return result.model_dump(mode="json")
+        except Exception as exc:
+            _raise_tool_error(exc)
+            raise
+
+    @server.tool(
+        name="memora_forget",
+        description=(
+            "Permanently delete a learned Geniffy memory fact or an ingested source with a "
+            "required audit reason."
+        ),
+        annotations=ToolAnnotations(
+            title="Forget Memora Memory",
+            readOnlyHint=False,
+            destructiveHint=True,
+            idempotentHint=False,
+            openWorldHint=False,
+        ),
+    )
+    async def memora_forget(
+        target_type: Annotated[
+            Literal["memory", "source"],
+            Field(description="Whether to delete a learned 'memory' fact or raw 'source'"),
+        ],
+        target_id: Annotated[
+            str,
+            Field(description="Memory ID (integer / 'memory:<n>') or Geniffy source_id"),
+        ],
+        reason: Annotated[
+            str,
+            Field(description="Why this memory or source is being forgotten (min 4 chars)"),
+        ],
+    ) -> dict[str, Any]:
+        try:
+            validated = ForgetMemoryInput(
+                target_type=target_type,
+                target_id=target_id,
+                reason=reason,
+            )
+            wf = get_workflow()
+            result = await anyio.to_thread.run_sync(
+                lambda: wf.forget_memory(
+                    target_type=validated.target_type,
+                    target_id=validated.target_id,
+                    reason=validated.reason,
+                )
+            )
+            return result.model_dump(mode="json")
+        except Exception as exc:
+            _raise_tool_error(exc)
+            raise
+
+    @server.tool(
+        name="memora_check_diff",
+        description=(
+            "Check a unified git diff against recorded failed_attempt and STALE memories "
+            "before committing or merging to catch reintroduced dead ends."
+        ),
+        annotations=ToolAnnotations(
+            title="Check Diff Against Memory",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    async def memora_check_diff(
+        session_id: Annotated[
+            str, Field(description="Active session_id from memora_start_session")
+        ],
+        diff_text: Annotated[
+            str, Field(description="Unified git diff text (max 64 KB)")
+        ],
+        limit: Annotated[
+            int, Field(description="Maximum negative/stale memories to scan (1-100)", ge=1, le=100)
+        ] = 50,
+    ) -> dict[str, Any]:
+        try:
+            validated = CheckDiffInput(
+                session_id=session_id,
+                diff_text=diff_text,
+                limit=limit,
+            )
+            wf = get_workflow()
+            result = await anyio.to_thread.run_sync(
+                lambda: wf.check_diff(
+                    session_id=validated.session_id,
+                    diff_text=validated.diff_text,
+                    limit=validated.limit,
+                )
+            )
+            return result.model_dump(mode="json")
+        except Exception as exc:
+            _raise_tool_error(exc)
+            raise
+
+    @server.tool(
+        name="memora_local_brief",
+        description=(
+            "Fetch a Geniffy briefing and compress it locally via Ollama (qwen2.5-coder) "
+            "into at most 5 bullets to save cloud tokens while keeping raw context on-device."
+        ),
+        annotations=ToolAnnotations(
+            title="Local Ollama Compressed Brief",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    async def memora_local_brief(
+        task: Annotated[str, Field(description="Task or bug to recall and compress", min_length=3)],
+        model: Annotated[
+            str | None,
+            Field(description="Ollama model override (default: qwen2.5-coder:7b-instruct)"),
+        ] = None,
+    ) -> dict[str, Any]:
+        try:
+            from memora.integrations.ollama import compress_briefing
+
+            validated = LocalBriefInput(task=task, model=model)
+            wf = get_workflow()
+
+            def _run() -> dict[str, Any]:
+                briefing = wf._memory.briefing(validated.task, project=wf.trusted_project_id)
+                compressed = compress_briefing(
+                    validated.task,
+                    briefing.briefing_text,
+                    model=validated.model,
+                )
+                return compressed.model_dump(mode="json")
+
+            return await anyio.to_thread.run_sync(_run)
         except Exception as exc:
             _raise_tool_error(exc)
             raise

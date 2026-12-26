@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -51,3 +51,45 @@ class MemoryCorrectApiResponse(BaseModel):
     memory_id: int
     corrected_text: str
     status: str = "corrected"
+
+
+class MemoryForgetApiRequest(BaseModel):
+    """Permanently delete a learned Geniffy memory or source."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    target_type: Literal["memory", "source"]
+    target_id: str = Field(..., min_length=1, max_length=128)
+    reason: str = Field(..., min_length=4, max_length=500)
+
+
+class MemoryForgetApiResponse(BaseModel):
+    """Result of forgetting a Geniffy memory or source."""
+
+    project_slug: str
+    geniffy_space: str
+    target_type: Literal["memory", "source"]
+    target_id: str
+    status: str = "deleted"
+
+
+class MemoryAskApiRequest(BaseModel):
+    """Ask a question answered strictly from shared Geniffy memory."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    question: str = Field(..., min_length=3, max_length=2000)
+
+
+class MemoryAskApiResponse(BaseModel):
+    """Grounded memory-only Q&A response with citations and contradiction flag."""
+
+    project_slug: str
+    geniffy_space: str
+    question: str
+    answer: str | None = None
+    memories: list[dict[str, Any]] = Field(default_factory=list)
+    message: str | None = None
+    clash: bool = False
+    why: str | None = None
+    trust_notice: str

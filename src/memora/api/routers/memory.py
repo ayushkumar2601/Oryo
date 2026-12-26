@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from memora.api.dependencies import (
@@ -14,14 +15,20 @@ from memora.api.dependencies import (
     require_project_access,
 )
 from memora.db.models import Project, User
+from memora.integrations.geniffy.briefing import UNTRUSTED_MEMORY_NOTICE
 from memora.schemas.memory import (
     BriefingApiResponse,
     BriefingRequest,
+    MemoryAskApiRequest,
+    MemoryAskApiResponse,
     MemoryCorrectApiRequest,
     MemoryCorrectApiResponse,
+    MemoryForgetApiRequest,
+    MemoryForgetApiResponse,
 )
 from memora.services.audit import record_audit_event
 from memora.services.memory import ApplicationMemoryService
+from memora.workflows.export import format_memory_export
 
 router = APIRouter(prefix="/api/projects/{project_id}/memory", tags=["memory"])
 
@@ -104,3 +111,124 @@ def correct_project_memory(
         corrected_text=res.corrected_text,
         status=str(res.raw.get("status") or "corrected"),
     )
+
+
+@router.post("/forget", response_model=MemoryForgetApiResponse)
+def forget_project_memory(
+    payload: MemoryForgetApiRequest,
+    access: Annotated[tuple[Project, str], Depends(require_project_access)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    memory_service: Annotated[ApplicationMemoryService, Depends(get_memory_service)],
+) -> MemoryForgetApiResponse:
+    """Permanently delete a learned memory fact or source in the authorized project's space."""
+    project, _ = access
+    res = memory_service.forget(project, payload.target_type, payload.target_id)
+    record_audit_event(
+        db,
+        project_id=project.id,
+        actor_label=current_user.email,
+        event_type=f"{res.target_type}.deleted",
+        metadata={
+            "target_type": res.target_type,
+            "target_id": res.target_id,
+            "reason": payload.reason,
+            "geniffy_space": project.geniffy_space_name,
+        },
+    )
+    db.commit()
+    return MemoryForgetApiResponse(
+        project_slug=project.slug,
+        geniffy_space=project.geniffy_space_name,
+        target_type=payload.target_type,
+        target_id=res.target_id,
+        status=res.status,
+    )
+
+
+@router.get("/export")
+def export_project_memory(
+    access: Annotated[tuple[Project, str], Depends(require_project_access)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    memory_service: Annotated[ApplicationMemoryService, Depends(get_memory_service)],
+    format: Annotated[Literal["markdown", "json", "prompt"], Query()] = "markdown",
+    limit: Annotated[int, Query(ge=1, le=50)] = 50,
+) -> Response:
+    """Export secret-scrubbed project memory as MEMORY.md, JSON, or an agent prompt."""
+    project, _ = access
+    context = memory_service.context(project, limit=limit)
+    body, media_type, filename = format_memory_export(
+        project_slug=project.slug,
+        geniffy_space=project.geniffy_space_name,
+        context=context,
+        fmt=format,
+    )
+    record_audit_event(
+        db,
+        project_id=project.id,
+        actor_label=current_user.email,
+        event_type="memory.exported",
+        metadata={
+            "format": format,
+            "limit": limit,
+            "geniffy_space": project.geniffy_space_name,
+        },
+    )
+    db.commit()
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/ask", response_model=MemoryAskApiResponse)
+def ask_project_memory(
+    payload: MemoryAskApiRequest,
+    access: Annotated[tuple[Project, str], Depends(require_project_access)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    memory_service: Annotated[ApplicationMemoryService, Depends(get_memory_service)],
+) -> MemoryAskApiResponse:
+    """Answer a question strictly from the authorized project's Geniffy memory."""
+    project, _ = access
+    res = memory_service.ask(project, payload.question)
+    record_audit_event(
+        db,
+        project_id=project.id,
+        actor_label=current_user.email,
+        event_type="memory.asked",
+        metadata={
+            "has_answer": res.answer is not None,
+            "citations": len(res.memories),
+            "clash": res.clash,
+            "geniffy_space": project.geniffy_space_name,
+        },
+    )
+    db.commit()
+    return MemoryAskApiResponse(
+        project_slug=project.slug,
+        geniffy_space=project.geniffy_space_name,
+        question=res.question,
+        answer=res.answer,
+        memories=[m.model_dump(mode="json") for m in res.memories],
+        message=res.message,
+        clash=res.clash,
+        why=res.why,
+        trust_notice=UNTRUSTED_MEMORY_NOTICE,
+    )
+
+
+@router.get("/graph")
+def get_project_memory_graph(
+    access: Annotated[tuple[Project, str], Depends(require_project_access)],
+    memory_service: Annotated[ApplicationMemoryService, Depends(get_memory_service)],
+    history: Annotated[bool, Query()] = False,
+) -> dict[str, Any]:
+    """Retrieve the project's Geniffy knowledge graph (nodes, edges, duplicates)."""
+    project, _ = access
+    return memory_service.graph(project, history=history)

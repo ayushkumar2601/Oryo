@@ -105,6 +105,9 @@ class RecordFindingResult(BaseModel):
     facts_count: int | None = None
     labels: dict[str, str] = Field(default_factory=dict)
     recorded_at: str
+    verification_command: str | None = None
+    exit_code: int | None = None
+    commit_sha: str | None = None
 
 
 class CorrectMemoryResult(BaseModel):
@@ -114,6 +117,63 @@ class CorrectMemoryResult(BaseModel):
     corrected_content: str
     reason: str
     status: str = "corrected"
+
+
+class ForgetMemoryResult(BaseModel):
+    """Result of permanently forgetting a Geniffy memory or deleting a source."""
+
+    target_type: str
+    target_id: str
+    reason: str
+    status: str = "deleted"
+
+
+class RetestItemResult(BaseModel):
+    """Result of replaying a single saved proof verification command."""
+
+    memory_id: int | None = None
+    title: str
+    command: str
+    status: str  # "pass" | "regression" | "skipped"
+    exit_code: int | None = None
+    duration_ms: float = 0.0
+    reason: str = ""
+    output_excerpt: str = ""
+
+
+class RetestReport(BaseModel):
+    """Aggregate report from zero-LLM proof replay (`oryo retest`)."""
+
+    total: int = 0
+    passed: int = 0
+    regressions: int = 0
+    skipped: int = 0
+    dry_run: bool = False
+    llm_calls: int = 0
+    results: list[RetestItemResult] = Field(default_factory=list)
+    trust_notice: str = UNTRUSTED_MEMORY_NOTICE
+
+
+class DiffWarning(BaseModel):
+    """Single warning linking a git diff hunk to a recorded dead-end or stale memory."""
+
+    memory_id: str
+    title: str
+    severity: str  # "blocked" | "warn"
+    kind: str  # "failed_attempt" | "stale"
+    matched_files: list[str] = Field(default_factory=list)
+    matched_tokens: list[str] = Field(default_factory=list)
+    excerpt: str = ""
+
+
+class DiffCheckResult(BaseModel):
+    """Result of checking a git diff against recorded negative/stale memories."""
+
+    status: str  # "clean" | "warn" | "blocked"
+    files_changed: list[str] = Field(default_factory=list)
+    warnings: list[DiffWarning] = Field(default_factory=list)
+    checked_memories: int = 0
+    trust_notice: str = UNTRUSTED_MEMORY_NOTICE
 
 
 class HandoffPayload(BaseModel):

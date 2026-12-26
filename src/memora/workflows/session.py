@@ -10,8 +10,10 @@ from memora.core.exceptions import SessionConflictError, WorkflowValidationError
 from memora.core.models import (
     ConfidenceLevel,
     CorrectMemoryResult,
+    DiffCheckResult,
     FindingCategory,
     FinishSessionResult,
+    ForgetMemoryResult,
     RecordFindingResult,
     SearchHistoryResult,
     SessionState,
@@ -26,6 +28,7 @@ from .context import (
     extract_outstanding_handoffs,
 )
 from .findings import persist_finding
+from .guardrail import check_diff_against_memory
 from .handoff import persist_handoff
 from .validators import (
     validate_agent_name,
@@ -188,6 +191,9 @@ class MemoraWorkflow:
         evidence: str,
         files_affected: Sequence[str] | None,
         confidence: ConfidenceLevel | str = ConfidenceLevel.VERIFIED,
+        verification_command: str | None = None,
+        exit_code: int | None = None,
+        commit_sha: str | None = None,
     ) -> RecordFindingResult:
         """Validate and persist a verified engineering finding into Geniffy."""
         session = self.get_session(session_id)
@@ -216,11 +222,52 @@ class MemoraWorkflow:
             evidence=clean_evidence,
             files_affected=clean_files,
             confidence=parsed_confidence,
+            verification_command=verification_command,
+            exit_code=exit_code,
+            commit_sha=commit_sha,
             wait_for_learning=self._wait_for_learning,
             wait_timeout=self._wait_timeout,
         )
         session.recorded_finding_ids.append(result.source_id)
         return result
+
+    def forget_memory(
+        self,
+        *,
+        target_type: str,
+        target_id: str,
+        reason: str,
+    ) -> ForgetMemoryResult:
+        """Permanently delete a learned Geniffy memory or ingested source."""
+        clean_reason = reason.strip()
+        if len(clean_reason) < 4:
+            raise WorkflowValidationError("Forget reason must be at least 4 characters.")
+        if target_type == "memory":
+            res = self._memory.delete_memory(target_id)
+        elif target_type == "source":
+            res = self._memory.delete_source(target_id)
+        else:
+            raise WorkflowValidationError(
+                f"Invalid target_type {target_type!r}. Allowed: 'memory', 'source'."
+            )
+        return ForgetMemoryResult(
+            target_type=res.target_type,
+            target_id=res.target_id,
+            reason=clean_reason,
+            status=res.status,
+        )
+
+    def check_diff(
+        self,
+        *,
+        session_id: str,
+        diff_text: str,
+        limit: int = 50,
+    ) -> DiffCheckResult:
+        """Check a unified git diff against recorded failed_attempt and STALE memories."""
+        self.get_session(session_id)
+        memories = self._memory.list_memories(limit=max(1, min(limit, 100)))
+        return check_diff_against_memory(diff_text, memories)
 
     def correct_memory(
         self,

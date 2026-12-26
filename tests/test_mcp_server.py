@@ -67,6 +67,9 @@ async def test_mcp_server_registers_all_five_phase1_tools() -> None:
         "memora_record_finding",
         "memora_correct_memory",
         "memora_finish_session",
+        "memora_forget",
+        "memora_check_diff",
+        "memora_local_brief",
     }
 
 

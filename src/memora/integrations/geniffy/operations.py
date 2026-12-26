@@ -149,6 +149,26 @@ class CorrectionResult(BaseModel):
     raw: dict[str, Any] = Field(default_factory=dict)
 
 
+class ForgetResult(BaseModel):
+    """Result of deleting a Geniffy memory fact or source."""
+
+    target_type: str
+    target_id: str
+    status: str = "deleted"
+    raw: dict[str, Any] = Field(default_factory=dict)
+
+
+class AskMemoryResult(BaseModel):
+    """Memory-only Q&A answer from Geniffy with citations and contradiction flag."""
+
+    question: str
+    answer: str | None = None
+    memories: list[MemoryItem] = Field(default_factory=list)
+    message: str | None = None
+    clash: bool = False
+    why: str | None = None
+
+
 def _to_memory_item(mem: Any) -> MemoryItem:
     source = getattr(mem, "source", None)
     return MemoryItem(
@@ -368,3 +388,77 @@ class GeniffyMemory:
     def check_skills_review(self, *, project: str | None = None) -> SkillsReviewStatus:
         """Check whether Geniffy Skills Review ('Approve everything first') is enabled."""
         return self._wrapper.get_skills_review_status(project=project)
+
+    def delete_memory(self, memory_id: int | str) -> ForgetResult:
+        """Permanently delete a learned memory fact by ID."""
+        parsed_id = _parse_memory_id(memory_id)
+        try:
+            raw = self._wrapper.client.memories.delete(parsed_id)
+        except Exception as exc:
+            raise map_geniffy_error(exc) from exc
+
+        logger.info(
+            "Deleted Geniffy memory",
+            extra={"space": self.space, "memory_id": parsed_id},
+        )
+        return ForgetResult(
+            target_type="memory",
+            target_id=str(parsed_id),
+            status="deleted",
+            raw=dict(raw) if isinstance(raw, dict) else {"result": raw},
+        )
+
+    def delete_source(self, source_id: str) -> ForgetResult:
+        """Permanently delete an ingested source by source_id."""
+        cleaned = source_id.strip()
+        if not cleaned:
+            raise GeniffyValidationError("source_id cannot be empty.")
+        try:
+            raw = self._wrapper.client.sources.delete(cleaned)
+        except Exception as exc:
+            raise map_geniffy_error(exc) from exc
+
+        logger.info(
+            "Deleted Geniffy source",
+            extra={"space": self.space, "source_id": cleaned},
+        )
+        return ForgetResult(
+            target_type="source",
+            target_id=cleaned,
+            status="deleted",
+            raw=dict(raw) if isinstance(raw, dict) else {"result": raw},
+        )
+
+    def ask(
+        self,
+        question: str,
+        *,
+        labels: dict[str, str] | None = None,
+    ) -> AskMemoryResult:
+        """Answer a question drawn strictly from shared Geniffy memory."""
+        cleaned = question.strip()
+        if len(cleaned) < 3:
+            raise GeniffyValidationError("Question must be at least 3 characters.")
+        assert_no_secrets(cleaned)
+        try:
+            ans = self._wrapper.client.ask(cleaned, labels=labels)
+        except Exception as exc:
+            raise map_geniffy_error(exc) from exc
+
+        cited = [_to_memory_item(m) for m in (getattr(ans, "memories", None) or [])]
+        return AskMemoryResult(
+            question=str(getattr(ans, "question", cleaned)),
+            answer=getattr(ans, "answer", None),
+            memories=cited,
+            message=getattr(ans, "message", None),
+            clash=bool(getattr(ans, "clash", False)),
+            why=getattr(ans, "why", None),
+        )
+
+    def graph(self, *, history: bool = False) -> dict[str, Any]:
+        """Return Geniffy's entity/memory knowledge graph."""
+        try:
+            raw = self._wrapper.client.graph(history=history)
+        except Exception as exc:
+            raise map_geniffy_error(exc) from exc
+        return dict(raw) if isinstance(raw, dict) else {"nodes": [], "edges": []}

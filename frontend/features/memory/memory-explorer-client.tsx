@@ -3,11 +3,15 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ChatCircleText,
+  Copy,
+  DownloadSimple,
   MagnifyingGlass,
   PencilSimpleLine,
   ShieldWarning,
   Stack,
   TerminalWindow,
+  Trash,
 } from "@phosphor-icons/react";
 
 import { EmptyState } from "@/components/empty-state";
@@ -30,9 +34,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { memoryApi } from "@/lib/api/endpoints";
 import { formatTimestamp } from "@/lib/utils";
 import { useToast } from "@/providers/toast-provider";
-import type { BriefingApiResponse, GeniffyMemoryItem } from "@/types/api";
+import type {
+  BriefingApiResponse,
+  GeniffyMemoryItem,
+  MemoryAskApiResponse,
+} from "@/types/api";
+import { MemoryGraphPanel } from "./memory-graph-panel";
 
-type ContextCategory = "all" | "memories" | "lessons" | "saved" | "episodes" | "intentions";
+type ContextCategory = "all" | "memories" | "lessons" | "saved" | "episodes" | "intentions" | "graph";
 
 function extractRecordText(item: Record<string, unknown>): string {
   const candidates = ["text", "content", "summary", "lesson", "title", "description"];
@@ -64,12 +73,45 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
   const [correctionError, setCorrectionError] = React.useState<unknown>(null);
   const [submittingCorrection, setSubmittingCorrection] = React.useState(false);
 
+  const [forgettingMemory, setForgettingMemory] = React.useState<GeniffyMemoryItem | null>(null);
+  const [forgetReason, setForgetReason] = React.useState("");
+  const [forgetError, setForgetError] = React.useState<unknown>(null);
+  const [submittingForget, setSubmittingForget] = React.useState(false);
+  const [exportingFormat, setExportingFormat] = React.useState<string | null>(null);
+
+  const [askInput, setAskInput] = React.useState("");
+  const [askResult, setAskResult] = React.useState<MemoryAskApiResponse | null>(null);
+  const [askError, setAskError] = React.useState<unknown>(null);
+  const [loadingAsk, setLoadingAsk] = React.useState(false);
+
   const contextQuery = useQuery({
     queryKey: ["project", projectId, "memory", "context", appliedQuery],
     queryFn: ({ signal }) =>
       memoryApi.context(projectId, { query: appliedQuery || undefined, limit: 25 }, signal),
     retry: false,
   });
+
+  const graphQuery = useQuery({
+    queryKey: ["project", projectId, "memory", "graph"],
+    queryFn: ({ signal }) => memoryApi.graph(projectId, false, signal),
+    enabled: category === "graph",
+    retry: false,
+  });
+
+  async function handleAskSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (askInput.trim().length < 3) return;
+    setAskError(null);
+    setLoadingAsk(true);
+    try {
+      const res = await memoryApi.ask(projectId, { question: askInput.trim() });
+      setAskResult(res);
+    } catch (err) {
+      setAskError(err);
+    } finally {
+      setLoadingAsk(false);
+    }
+  }
 
   async function handleRunBriefing(e: React.FormEvent) {
     e.preventDefault();
@@ -129,6 +171,75 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
     }
   }
 
+  function openForget(item: GeniffyMemoryItem) {
+    setForgettingMemory(item);
+    setForgetReason("");
+    setForgetError(null);
+  }
+
+  async function handleSubmitForget(e: React.FormEvent) {
+    e.preventDefault();
+    if (!forgettingMemory || forgetReason.trim().length < 4) return;
+    setForgetError(null);
+    setSubmittingForget(true);
+    try {
+      await memoryApi.forget(projectId, {
+        target_type: "memory",
+        target_id: String(forgettingMemory.id),
+        reason: forgetReason.trim(),
+      });
+      const deletedId = forgettingMemory.id;
+      setForgettingMemory(null);
+      await queryClient.invalidateQueries({ queryKey: ["project", projectId, "memory"] });
+      notify({
+        title: `Memory #${deletedId} forgotten`,
+        variant: "success",
+      });
+    } catch (err) {
+      setForgetError(err);
+    } finally {
+      setSubmittingForget(false);
+    }
+  }
+
+  async function handleExport(format: "markdown" | "json" | "prompt") {
+    setExportingFormat(format);
+    try {
+      const res = await fetch(memoryApi.exportUrl(projectId, format, 50), {
+        credentials: "same-origin",
+      });
+      if (!res.ok) {
+        throw new Error(`Export failed (HTTP ${res.status})`);
+      }
+      const text = await res.text();
+      if (format === "prompt") {
+        await navigator.clipboard.writeText(text);
+        notify({ title: "Agent prompt copied to clipboard", variant: "success" });
+        return;
+      }
+      const filename =
+        format === "json" ? `oryo-${projectId}-memory.json` : `oryo-${projectId}-MEMORY.md`;
+      const mime = format === "json" ? "application/json" : "text/markdown";
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      notify({ title: `Exported ${filename}`, variant: "success" });
+    } catch (err) {
+      notify({
+        title: err instanceof Error ? err.message : "Export failed",
+        variant: "error",
+      });
+    } finally {
+      setExportingFormat(null);
+    }
+  }
+
   const ctx = contextQuery.data;
   const memories = ctx?.memories ?? [];
   const lessons = ctx?.lessons ?? [];
@@ -147,15 +258,50 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
     { id: "saved", label: "Saved passages", count: saved.length },
     { id: "episodes", label: "Episodes", count: episodes.length },
     { id: "intentions", label: "Intentions", count: intentions.length },
+    { id: "graph", label: "Graph", count: graphQuery.data?.nodes.length ?? 0 },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border pb-5">
-        <h1 className="text-2xl font-semibold tracking-[-0.025em]">Shared memory explorer</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Query Geniffy briefings, search project memories, and submit audited corrections.
-        </p>
+      <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.025em]">Shared memory explorer</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Query Geniffy briefings, search project memories, and submit audited corrections or removals.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={exportingFormat !== null}
+            onClick={() => handleExport("markdown")}
+          >
+            <DownloadSimple className="h-3.5 w-3.5" />
+            {exportingFormat === "markdown" ? "Exporting..." : "MEMORY.md"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={exportingFormat !== null}
+            onClick={() => handleExport("json")}
+          >
+            <DownloadSimple className="h-3.5 w-3.5" />
+            {exportingFormat === "json" ? "Exporting..." : "JSON"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={exportingFormat !== null}
+            onClick={() => handleExport("prompt")}
+          >
+            <Copy className="h-3.5 w-3.5" />
+            {exportingFormat === "prompt" ? "Copying..." : "Copy prompt"}
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-start gap-3 rounded-xl border border-[#9cc2e5]/50 bg-surface-2 px-4 py-3 text-xs text-foreground dark:border-[#9cc2e5]/35">
@@ -169,6 +315,56 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
           </p>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ChatCircleText className="h-4 w-4 text-accent" weight="duotone" />
+            Ask Oryo (memory-only Q&amp;A)
+          </CardTitle>
+          <CardDescription>
+            Answers strictly from shared Geniffy memory with cited source IDs and automatic contradiction detection.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <form onSubmit={handleAskSubmit} className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              aria-label="Ask project memory"
+              placeholder="Why did we avoid float multiplication for INR paise?"
+              value={askInput}
+              onChange={(e) => setAskInput(e.target.value)}
+            />
+            <Button type="submit" size="sm" disabled={loadingAsk || askInput.trim().length < 3}>
+              {loadingAsk ? "Asking..." : "Ask Oryo"}
+            </Button>
+          </form>
+          {askError ? <ErrorBanner error={askError} title="Ask Oryo failed" /> : null}
+          {askResult ? (
+            <div className="space-y-2 rounded-lg border border-border bg-surface-2 p-3 text-xs">
+              {askResult.clash ? (
+                <Badge variant="warning">Contradiction detected between memories</Badge>
+              ) : null}
+              <p className="whitespace-pre-wrap text-sm text-foreground">
+                {askResult.answer ??
+                  askResult.message ??
+                  "No memory supports an answer to that question yet."}
+              </p>
+              {askResult.why ? (
+                <p className="text-muted-foreground">{askResult.why}</p>
+              ) : null}
+              {askResult.memories.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {askResult.memories.map((m) => (
+                    <Badge key={m.id} variant="default">
+                      #{m.id}
+                    </Badge>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
@@ -285,7 +481,19 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
         </Card>
       </div>
 
-      {contextQuery.isLoading ? (
+      {category === "graph" ? (
+        graphQuery.isLoading ? (
+          <TableSkeleton rows={4} />
+        ) : graphQuery.isError ? (
+          <ErrorBanner
+            error={graphQuery.error}
+            title="Unable to load memory graph"
+            onRetry={() => graphQuery.refetch()}
+          />
+        ) : graphQuery.data ? (
+          <MemoryGraphPanel data={graphQuery.data} />
+        ) : null
+      ) : contextQuery.isLoading ? (
         <TableSkeleton rows={5} />
       ) : contextQuery.isError ? (
         <ErrorBanner
@@ -344,15 +552,26 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
                             : ""}
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openCorrection(item)}
-                    >
-                      <PencilSimpleLine className="h-3.5 w-3.5" />
-                      Correct
-                    </Button>
+                    <div className="flex shrink-0 gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openCorrection(item)}
+                      >
+                        <PencilSimpleLine className="h-3.5 w-3.5" />
+                        Correct
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openForget(item)}
+                      >
+                        <Trash className="h-3.5 w-3.5" />
+                        Forget
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -470,6 +689,46 @@ export function MemoryExplorerClient({ projectId }: { projectId: string }) {
                 disabled={submittingCorrection || correctedText.trim().length === 0}
               >
                 {submittingCorrection ? "Saving..." : "Submit correction"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(forgettingMemory)} onOpenChange={(open) => !open && setForgettingMemory(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Forget memory #{forgettingMemory?.id}</DialogTitle>
+            <DialogDescription>
+              Permanently deletes this learned fact from Geniffy and records an audit event without storing deleted content.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmitForget} className="space-y-3">
+            {forgetError ? (
+              <ErrorBanner error={forgetError} title="Forget failed" />
+            ) : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="forget-reason">Audit reason (required, min 4 chars)</Label>
+              <Input
+                id="forget-reason"
+                required
+                minLength={4}
+                maxLength={500}
+                placeholder="Superseded stale note after refund fix"
+                value={forgetReason}
+                onChange={(e) => setForgetReason(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setForgettingMemory(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={submittingForget || forgetReason.trim().length < 4}
+              >
+                {submittingForget ? "Deleting..." : "Confirm forget"}
               </Button>
             </div>
           </form>

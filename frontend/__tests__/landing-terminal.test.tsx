@@ -86,9 +86,10 @@ describe("Landing terminal & one-pager", () => {
     const { container } = render(<SkyTearLanding />);
     const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
 
-    for (const badPath of ["/login", "/register", "/dashboard", "/projects"]) {
+    for (const badPath of ["/register", "/dashboard", "/projects"]) {
       expect(hrefs).not.toContain(badPath);
     }
+    expect(hrefs).toContain("/login");
     expect(hrefs).toContain("#install-terminal");
 
     const sections = Array.from(container.querySelectorAll("section, footer")).map(

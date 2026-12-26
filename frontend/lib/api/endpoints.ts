@@ -14,9 +14,14 @@ import type {
   HandoffCreateRequest,
   HandoffResponse,
   HealthResponse,
+  MemoryAskApiRequest,
+  MemoryAskApiResponse,
   MemoryContextApiResponse,
   MemoryCorrectApiRequest,
   MemoryCorrectApiResponse,
+  MemoryForgetApiRequest,
+  MemoryForgetApiResponse,
+  MemoryGraphApiResponse,
   MemoryMode,
   PaginatedResponse,
   ProjectCreateRequest,
@@ -217,6 +222,24 @@ export const memoryApi = {
       method: "POST",
       body: payload,
     }),
+  forget: (projectId: string, payload: MemoryForgetApiRequest) =>
+    apiRequest<MemoryForgetApiResponse>(`/api/memora/api/projects/${projectId}/memory/forget`, {
+      method: "POST",
+      body: payload,
+    }),
+  ask: (projectId: string, payload: MemoryAskApiRequest, signal?: AbortSignal) =>
+    apiRequest<MemoryAskApiResponse>(`/api/memora/api/projects/${projectId}/memory/ask`, {
+      method: "POST",
+      body: payload,
+      signal,
+    }),
+  graph: (projectId: string, history = false, signal?: AbortSignal) =>
+    apiRequest<MemoryGraphApiResponse>(
+      `/api/memora/api/projects/${projectId}/memory/graph${buildQuery({ history: history ? "true" : "false" })}`,
+      { signal }
+    ),
+  exportUrl: (projectId: string, format: "markdown" | "json" | "prompt", limit = 50) =>
+    `/api/memora/api/projects/${projectId}/memory/export${buildQuery({ format, limit })}`,
 };
 
 export const evaluationsApi = {

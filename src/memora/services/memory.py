@@ -19,6 +19,7 @@ from memora.integrations.geniffy import (
     RememberResult,
 )
 from memora.integrations.geniffy.briefing import UNTRUSTED_MEMORY_NOTICE
+from memora.integrations.geniffy.operations import AskMemoryResult, ForgetResult
 from memora.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -112,6 +113,41 @@ class ApplicationMemoryService:
             if len(text) + len(suffix) <= 2000:
                 text = f"{text}{suffix}"
         return mem.correct(memory_id, text)
+
+    def forget(
+        self,
+        project: Project,
+        target_type: str,
+        target_id: str,
+    ) -> ForgetResult:
+        """Permanently delete a learned Geniffy memory or ingested source."""
+        mem = self._memory_for(project)
+        if target_type == "memory":
+            return mem.delete_memory(target_id)
+        if target_type == "source":
+            return mem.delete_source(target_id)
+        raise GeniffyValidationError(
+            f"Unsupported forget target_type {target_type!r}. Allowed: 'memory', 'source'."
+        )
+
+    def ask(self, project: Project, question: str) -> AskMemoryResult:
+        """Answer a question strictly from the project's Geniffy memory space."""
+        mem = self._memory_for(project)
+        return mem.ask(question)
+
+    def graph(self, project: Project, *, history: bool = False) -> dict[str, Any]:
+        """Retrieve Geniffy's entity/memory knowledge graph for the project."""
+        mem = self._memory_for(project)
+        raw = mem.graph(history=history)
+        return {
+            "project_slug": project.slug,
+            "geniffy_space": mem.space,
+            "nodes": list(raw.get("nodes") or []),
+            "edges": list(raw.get("edges") or []),
+            "possible_duplicates": list(raw.get("possible_duplicates") or []),
+            "typing": bool(raw.get("typing", False)),
+            "trust_notice": UNTRUSTED_MEMORY_NOTICE,
+        }
 
     def context(
         self,

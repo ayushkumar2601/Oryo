@@ -254,6 +254,66 @@ export interface MemoryCorrectApiResponse {
   status: string;
 }
 
+export interface MemoryForgetApiRequest {
+  target_type: "memory" | "source";
+  target_id: string;
+  reason: string;
+}
+
+export interface MemoryForgetApiResponse {
+  project_slug: string;
+  geniffy_space: string;
+  target_type: "memory" | "source";
+  target_id: string;
+  status: string;
+}
+
+export interface MemoryAskApiRequest {
+  question: string;
+}
+
+export interface MemoryAskApiResponse {
+  project_slug: string;
+  geniffy_space: string;
+  question: string;
+  answer: string | null;
+  memories: GeniffyMemoryItem[];
+  message: string | null;
+  clash: boolean;
+  why: string | null;
+  trust_notice: string;
+}
+
+export interface MemoryGraphNode {
+  id: string | number;
+  name?: string;
+  label?: string;
+  type?: string;
+  kind?: string;
+  [key: string]: unknown;
+}
+
+export interface MemoryGraphEdge {
+  source?: string | number;
+  target?: string | number;
+  from?: string | number;
+  to?: string | number;
+  label?: string;
+  relation?: string;
+  current?: boolean;
+  [key: string]: unknown;
+}
+
+export interface MemoryGraphApiResponse {
+  project_slug: string;
+  geniffy_space: string;
+  nodes: MemoryGraphNode[];
+  edges: MemoryGraphEdge[];
+  possible_duplicates: Array<Record<string, unknown>>;
+  typing: boolean;
+  trust_notice: string;
+}
+
 export interface EvaluationResponse {
   id: string;
   project_id: string;

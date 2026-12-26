@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { OryoLogo } from "@/components/oryo-logo";
 import { InstallTerminalSection } from "./apple-terminal";
+import { MemoryReplayWidget } from "./memory-replay-widget";
 import { SkillsCtaSection } from "./skills-cta-section";
 import {
   AntigravityMark,
@@ -162,6 +163,9 @@ export function SkyTearLanding() {
                 >
                   GitHub
                 </a>
+                <Link href="/login" className="ht-signin-link">
+                  Sign in
+                </Link>
                 <a
                   href="#install-terminal"
                   className="ht-cta-blue ht-sharp"
@@ -206,6 +210,13 @@ export function SkyTearLanding() {
                   className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
                 >
                   Docs
+                </Link>
+                <Link
+                  href="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="py-2 text-sm font-medium text-[#14161c] hover:text-[#2b8bf2]"
+                >
+                  Sign in
                 </Link>
                 <a
                   href="https://github.com/ayushkumar2601/Oryo"
@@ -493,6 +504,9 @@ export function SkyTearLanding() {
             </div>
           </div>
         </section>
+
+        {/* Interactive Before vs After Replay */}
+        <MemoryReplayWidget />
 
         {/* Terminal & MCP Setup */}
         <InstallTerminalSection />

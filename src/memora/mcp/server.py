@@ -69,8 +69,18 @@ def _build_default_workflow() -> tuple[GeniffyClientWrapper, MemoraWorkflow]:
     return wrapper, MemoraWorkflow(memory)
 
 
-def create_memora_server(workflow: MemoraWorkflow | None = None) -> MCPServer:
+def create_memora_server(
+    workflow: MemoraWorkflow | None = None,
+    *,
+    oauth_issuer_url: str | None = None,
+    resource_server_url: str | None = None,
+) -> MCPServer:
     """Create the configured Memora MCPServer instance."""
+    from mcp.server.auth.settings import AuthSettings
+    from pydantic import AnyHttpUrl
+
+    from .oauth import JwksTokenVerifier
+
     runtime: dict[str, MemoraWorkflow] = {}
     if workflow is not None:
         runtime["workflow"] = workflow
@@ -88,6 +98,18 @@ def create_memora_server(workflow: MemoraWorkflow | None = None) -> MCPServer:
         finally:
             wrapper.close()
 
+    auth_settings = None
+    token_verifier = None
+    if oauth_issuer_url and oauth_issuer_url.strip():
+        clean_issuer = oauth_issuer_url.strip().rstrip("/")
+        clean_resource = (resource_server_url or "").strip().rstrip("/") or None
+        auth_settings = AuthSettings(
+            issuer_url=AnyHttpUrl(clean_issuer),
+            resource_server_url=AnyHttpUrl(clean_resource) if clean_resource else None,
+            validate_token_resource=False,
+        )
+        token_verifier = JwksTokenVerifier(clean_issuer)
+
     server = MCPServer(
         name="memora_mcp",
         title="Oryo Shared Agent Memory",
@@ -97,6 +119,8 @@ def create_memora_server(workflow: MemoraWorkflow | None = None) -> MCPServer:
             "and failed attempts, and memora_finish_session with DONE/NEXT/BROKEN before ending."
         ),
         lifespan=lifespan,
+        auth=auth_settings,
+        token_verifier=token_verifier,
     )
 
     def get_workflow() -> MemoraWorkflow:
@@ -107,6 +131,97 @@ def create_memora_server(workflow: MemoraWorkflow | None = None) -> MCPServer:
 
     register_memora_tools(server, get_workflow)
     return server
+
+
+def run_http_server(
+    *,
+    host: str = "127.0.0.1",
+    port: int = 8001,
+    path: str = "/mcp",
+    token: str | None = None,
+    oauth_issuer_url: str | None = None,
+    public_url: str | None = None,
+) -> int:
+    """Start the Oryo MCP server over Streamable HTTP for ChatGPT/remote connectors."""
+    import uvicorn
+    from mcp.server.transport_security import TransportSecuritySettings
+    from starlette.responses import JSONResponse
+
+    configure_logging(os.environ.get("MEMORA_LOG_LEVEL", "INFO"))
+    try:
+        env_path = resolve_credentials_env_file()
+        settings = load_settings(env_file=env_path)
+    except ConfigurationError as exc:
+        sys.stderr.write(redact_secrets(f"Memora MCP HTTP startup blocked: {exc}\n"))
+        return 2
+
+    resolved_issuer = (
+        oauth_issuer_url
+        if oauth_issuer_url is not None
+        else os.environ.get("ORYO_OAUTH_ISSUER_URL", "")
+    ).strip() or None
+    resolved_public_url = (
+        public_url
+        if public_url is not None
+        else os.environ.get("ORYO_MCP_PUBLIC_URL", "")
+    ).strip() or f"http://{host}:{port}{path}"
+
+    server = create_memora_server(
+        oauth_issuer_url=resolved_issuer,
+        resource_server_url=resolved_public_url if resolved_issuer else None,
+    )
+    # Stateless mode + relaxed DNS rebinding protection lets ngrok / Cloudflare Tunnel
+    # forward Host headers cleanly without dropping remote ChatGPT connector sessions.
+    app = server.streamable_http_app(
+        streamable_http_path=path,
+        stateless_http=True,
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        host=host,
+    )
+
+    expected_token = (
+        token if token is not None else os.environ.get("ORYO_MCP_HTTP_TOKEN", "")
+    ).strip()
+    if expected_token and not resolved_issuer:
+        import hmac
+
+        inner_app = app
+
+        async def auth_wrapper(scope, receive, send):  # type: ignore[no-untyped-def]
+            if scope["type"] == "http":
+                headers = {
+                    k.decode("latin1").lower(): v.decode("latin1")
+                    for k, v in scope["headers"]
+                }
+                auth = headers.get("authorization", "")
+                provided = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+                if not hmac.compare_digest(provided, expected_token):
+                    resp = JSONResponse({"error": "Unauthorized"}, status_code=401)
+                    await resp(scope, receive, send)
+                    return
+            await inner_app(scope, receive, send)
+
+        asgi_app = auth_wrapper
+    else:
+        asgi_app = app
+
+    logger.info(
+        "Starting Oryo Streamable HTTP MCP server",
+        extra={
+            "project_id": settings.memora_project_id,
+            "space": settings.geniffy_project_space,
+            "host": host,
+            "port": port,
+            "path": path,
+            "auth_enabled": bool(expected_token),
+        },
+    )
+    sys.stdout.write(
+        f"Oryo HTTP MCP listening on http://{host}:{port}{path} "
+        f"(space={settings.geniffy_project_space}, auth={'bearer' if expected_token else 'none'})\n"
+    )
+    uvicorn.run(asgi_app, host=host, port=port, log_level="info")
+    return 0
 
 
 def main() -> int:
